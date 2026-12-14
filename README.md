@@ -8,6 +8,7 @@ your money goes. Data is encrypted and never shared.
 ```bash
 npm install
 npm run dev
+npm test   # parser unit tests
 ```
 
 Open http://localhost:3000.

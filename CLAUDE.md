@@ -6,7 +6,9 @@ treat privacy and security as first-class requirements, not polish.
 
 ## Current status
 
-- Empty Next.js project with a basic landing page. Nothing else is built yet.
+- Landing page, plus `/upload`: a client-side CSV preview (parsed in the browser,
+  nothing uploaded or saved yet). Parser registry + RBC adapter in `lib/parsers/`.
+- Sign-in (step 2) and saving (step 4) are not built yet.
 - See "Build order" below for what comes next.
 
 ## Stack
@@ -90,7 +92,7 @@ recurring subscription detection.
 
 1. ✅ Project skeleton + landing page
 2. Google sign-in (Supabase) + empty authenticated dashboard, deployed to Vercel
-3. Upload page + first bank adapter (with tests)
+3. ✅ Upload page + first bank adapter (with tests)
 4. Database schema, RLS policies, encryption helpers (`lib/crypto.ts`)
 5. Categorization pipeline + Claude API integration
 6. Dashboard charts
@@ -102,4 +104,4 @@ recurring subscription detection.
 - TypeScript strict mode. No `any` without a comment explaining why.
 - Server-only modules import `"server-only"` so they can't leak into the client bundle.
 - Keep parsing, crypto and categorization as pure functions in `lib/` with unit tests.
-- Commands: `npm run dev`, `npm run build`, `npm run lint`.
+- Commands: `npm run dev`, `npm run build`, `npm run lint`, `npm test` (Vitest).

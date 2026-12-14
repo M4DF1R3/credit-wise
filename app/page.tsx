@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const features = [
   {
     title: "All your cards in one place",
@@ -31,6 +33,9 @@ export default function Home() {
         <button className="cta" type="button" disabled>
           Sign in with Google <span className="soon">coming soon</span>
         </button>
+        <p className="fine-print">
+          Want a peek? <Link href="/upload">Preview a statement</Link> right in your browser. Nothing is uploaded.
+        </p>
       </section>
 
       <section className="features" aria-label="Features">
