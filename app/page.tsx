@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { SignInButton } from "@/app/components/SignInButton";
+import { getCurrentUser } from "@/lib/auth";
 
 const features = [
   {
@@ -15,7 +17,14 @@ const features = [
   },
 ];
 
-export default function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string; error?: string }>;
+}) {
+  const { next, error } = await searchParams;
+  const user = await getCurrentUser();
+
   return (
     <main className="page">
       <header className="nav">
@@ -30,9 +39,18 @@ export default function Home() {
           Turn your credit card statements into clear spending insights. Built for
           Canadian banks, private by default.
         </p>
-        <button className="cta" type="button" disabled>
-          Sign in with Google <span className="soon">coming soon</span>
-        </button>
+        {user ? (
+          <Link className="cta" href="/dashboard">
+            Go to your dashboard
+          </Link>
+        ) : (
+          <SignInButton next={next} />
+        )}
+        {error === "signin" && (
+          <p className="error" role="alert">
+            Sign-in didn&apos;t complete. Please try again.
+          </p>
+        )}
         <p className="fine-print">
           Want a peek? <Link href="/upload">Preview a statement</Link> right in your browser. Nothing is uploaded.
         </p>

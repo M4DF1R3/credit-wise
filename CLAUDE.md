@@ -6,11 +6,13 @@ treat privacy and security as first-class requirements, not polish.
 
 ## Current status
 
-- Landing page, plus `/upload`: a client-side CSV preview (parsed in the browser,
-  nothing uploaded or saved yet). Parser registry, a generic config-driven adapter
+- Landing page, Google sign-in (Supabase Auth), protected `/dashboard`, admin-only `/admin`.
+- One-time setup steps (Supabase, Google OAuth, Vercel, granting admin) are in `docs/SETUP.md`.
+- `/upload`: a client-side CSV preview (parsed in the browser, nothing uploaded or
+  saved yet). Parser registry, a generic config-driven adapter
   (`lib/parsers/generic.ts`) and adapters for RBC, CIBC, TD, Canadian Tire
   Triangle and MBNA.
-- Sign-in (step 2) and saving (step 4) are not built yet.
+- Saving transactions (step 4) is not built yet.
 - See "Build order" below for what comes next.
 
 ## Stack
@@ -23,6 +25,18 @@ treat privacy and security as first-class requirements, not polish.
 - **Charts:** Recharts (or Tremor) for the dashboard.
 - **Categorization:** Anthropic Claude API (`claude-haiku-5-5`), server-side only.
 - **Package manager:** npm.
+
+## Auth and roles
+
+- Supabase clients: `lib/supabase/client.ts` (browser), `lib/supabase/server.ts` (server-only),
+  `lib/supabase/proxy.ts` + root `proxy.ts` (Next 16's middleware) refresh the session and
+  redirect signed-out users away from `/dashboard` and `/admin`.
+- Always identify users with `supabase.auth.getClaims()` (verified), never `getSession()` on the server.
+- Roles live in `public.user_roles` (`user` | `admin`, see `supabase/migrations/`). New users get
+  `user` via trigger. Roles change only via SQL editor / service role — no write policies.
+- Use `requireUser()` / `requireAdmin()` from `lib/auth.ts` in pages. Admin pages 404 for non-admins.
+- **Admins never get access to other users' financial data.** Financial-table RLS is
+  own-rows-only for everyone; `public.is_admin()` is for app-management tables only.
 
 ## Security rules (non-negotiable)
 
@@ -94,7 +108,7 @@ recurring subscription detection.
 ## Build order
 
 1. ✅ Project skeleton + landing page
-2. Google sign-in (Supabase) + empty authenticated dashboard, deployed to Vercel
+2. ✅ Google sign-in (Supabase) + empty authenticated dashboard + roles (Vercel deploy: see docs/SETUP.md)
 3. ✅ Upload page + first bank adapter (with tests)
 4. Database schema, RLS policies, encryption helpers (`lib/crypto.ts`)
 5. Categorization pipeline + Claude API integration
