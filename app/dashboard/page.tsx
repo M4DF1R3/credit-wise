@@ -83,13 +83,16 @@ export default async function DashboardPage({
   const categoryMax = Math.max(...topCategories.map((c) => c.spend), 1);
 
   const monthRows = rows.filter((r) => monthOf(r.date) === month);
-  const tableRows = monthRows.slice(0, MAX_TABLE_ROWS).map(({ id, date, amount, kind, categoryId, description }) => ({
+  const cardNames = new Map(cards.map((c) => [c.id, cardLabel(c)]));
+  const showCard = !cardId && cards.length > 1;
+  const tableRows = monthRows.slice(0, MAX_TABLE_ROWS).map(({ id, date, amount, kind, categoryId, description, cardId: rowCard }) => ({
     id,
     date,
     amount,
     kind,
     categoryId,
     description,
+    card: cardNames.get(rowCard),
   }));
   const selectedCard = cards.find((c) => c.id === cardId);
 
@@ -137,17 +140,19 @@ export default async function DashboardPage({
           <p className="kpi-note">{d.daysCounted} days</p>
         </div>
         <div className="kpi">
-          <p className="kpi-label">Refunds &amp; cash back</p>
-          <p className="kpi-value">{money.format(d.creditsTotal)}</p>
-          <p className="kpi-note">
-            {d.refundCount} {d.refundCount === 1 ? "refund" : "refunds"}, {d.rewardCount} cash back
-          </p>
-        </div>
-        <div className="kpi">
           <p className="kpi-label">Recurring per month</p>
           <p className="kpi-value">{money.format(d.recurringMonthly)}</p>
           <p className="kpi-note">
             {d.recurring.length} {d.recurring.length === 1 ? "charge" : "charges"} found
+          </p>
+        </div>
+        <div className="kpi">
+          <p className="kpi-label">Spent this year</p>
+          <p className="kpi-value">{money.format(d.ytdSpend)}</p>
+          <p className="kpi-note">
+            {month.endsWith("-01")
+              ? `January ${month.slice(0, 4)}`
+              : `Jan–${monthShort.format(asDate(month))} ${month.slice(0, 4)}`}
           </p>
         </div>
       </div>
@@ -273,7 +278,7 @@ export default async function DashboardPage({
           {monthRows.length} {monthRows.length === 1 ? "transaction" : "transactions"}
           {monthRows.length > tableRows.length && `, showing the latest ${tableRows.length}`}.
         </p>
-        {tableRows.length > 0 && <TransactionTable key={`${month}-${cardId ?? "all"}`} transactions={tableRows} />}
+        {tableRows.length > 0 && <TransactionTable key={`${month}-${cardId ?? "all"}`} transactions={tableRows} showCard={showCard} />}
       </section>
     </main>
   );

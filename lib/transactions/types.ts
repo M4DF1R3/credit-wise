@@ -6,6 +6,8 @@ export type SavedTransaction = {
   kind: string;
   categoryId: string | null;
   description: string;
+  /** "TD Visa •••• 1234", set where several cards are shown together. */
+  card?: string;
 };
 
 /** Kinds whose category the user can change. Payments, cash back, fees and interest have fixed labels. */

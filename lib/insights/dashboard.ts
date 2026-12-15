@@ -39,9 +39,8 @@ export type Dashboard = {
   previousSpend: number;
   dailyAverage: number;
   daysCounted: number;
-  creditsTotal: number;
-  refundCount: number;
-  rewardCount: number;
+  /** Spend from January 1 through the end of the month shown. */
+  ytdSpend: number;
   months: MonthTotal[];
   average12: number;
   categories: CategoryTotal[];
@@ -178,7 +177,8 @@ export function buildDashboard(rows: readonly InsightRow[], month: string, today
   const spend = spendOf(inMonth);
   const days = monthOf(today) === month ? Number(today.slice(8, 10)) : daysInMonth(month);
 
-  const credits = inMonth.filter((r) => r.kind === "refund" || r.kind === "reward");
+  const yearStart = `${month.slice(0, 4)}-01`;
+  const ytdSpend = round2(months.filter((m) => m.month >= yearStart).reduce((s, m) => s + m.spend, 0));
 
   const byCategory = new Map<string, number>();
   for (const r of inMonth) {
@@ -221,9 +221,7 @@ export function buildDashboard(rows: readonly InsightRow[], month: string, today
     previousSpend: round2(byMonth.get(addMonths(month, -1)) ?? 0),
     dailyAverage: days > 0 ? round2(spend / days) : 0,
     daysCounted: days,
-    creditsTotal: round2(-credits.reduce((s, r) => s + r.amount, 0)),
-    refundCount: credits.filter((r) => r.kind === "refund").length,
-    rewardCount: credits.filter((r) => r.kind === "reward").length,
+    ytdSpend,
     months,
     average12,
     categories,
