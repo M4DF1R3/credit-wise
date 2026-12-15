@@ -12,6 +12,9 @@ treat privacy and security as first-class requirements, not polish.
   saved yet). Parser registry, a generic config-driven adapter
   (`lib/parsers/generic.ts`) and adapters for RBC, CIBC, TD, Canadian Tire
   Triangle and MBNA.
+- Card picker on `/upload` (signed-in users): one list of the user's cards
+  ("TD Visa •••• 1234") from `public.cards` (issuer, network, last 4 only; RLS own rows),
+  preselected from the CSV's bank + last 4, with "Add a new card". Logic in `lib/cards.ts`.
 - Saving transactions (step 4) is not built yet.
 - See "Build order" below for what comes next.
 
