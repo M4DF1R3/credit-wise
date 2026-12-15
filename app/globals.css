@@ -251,3 +251,22 @@ a.logo { color: inherit; text-decoration: none; }
 .add-card-actions { display: flex; align-items: center; gap: 16px; margin-top: 12px; }
 .secondary.small { padding: 8px 14px; }
 .add-card .fine-print { margin: 8px 0 0; }
+
+/* ---------- Cards page ---------- */
+
+.cards { margin-bottom: 72px; }
+.card-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.card-row { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.card-row:last-child { border-bottom: none; }
+.card-row-main { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.card-row-label { font-weight: 600; }
+.card-row-actions { display: flex; align-items: center; gap: 16px; }
+.link-button.danger { color: #c0392b; }
+.link-button:disabled { opacity: 0.6; cursor: not-allowed; }

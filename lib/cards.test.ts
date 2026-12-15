@@ -4,6 +4,7 @@ import {
   ISSUERS,
   cardLabel,
   groupByCard,
+  isCardId,
   isIssuerId,
   sortCards,
   suggestCard,
@@ -129,5 +130,15 @@ describe("groupByCard", () => {
 
   it("puts a file with no card numbers in one group", () => {
     expect(groupByCard([{}, {}])).toEqual([{ key: "", last4: undefined, count: 2 }]);
+  });
+});
+
+describe("isCardId", () => {
+  it("accepts a uuid", () => {
+    expect(isCardId("3f2b8c1e-9d4a-4c2b-8e1f-0a1b2c3d4e5f")).toBe(true);
+  });
+
+  it.each(["", "1", "3f2b8c1e-9d4a-4c2b-8e1f-0a1b2c3d4e5", "' or 1=1 --", 42, null])("refuses %s", (v) => {
+    expect(isCardId(v)).toBe(false);
   });
 });
