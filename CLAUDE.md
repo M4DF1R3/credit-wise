@@ -17,7 +17,17 @@ treat privacy and security as first-class requirements, not polish.
   preselected from the CSV's bank + last 4, with "Add a new card". Logic in `lib/cards.ts`.
 - `/cards` (signed-in): add, edit and delete cards (server actions in `app/cards/actions.ts`,
   shared form in `app/components/CardForm.tsx`). Migration `0003_cards_edit.sql` allows updates.
-- Saving transactions (step 4) is not built yet.
+- Saving (steps 4–5): "Looks right, save these" on `/upload` calls the `saveStatement` server action
+  (`app/upload/actions.ts` → `lib/transactions/save.ts`). Schema in `supabase/migrations/0005_transactions.sql`:
+  `transactions`, `user_keys` (wrapped DEKs), `import_batches` (also the 20 saves/hour limit),
+  `merchant_overrides`, `merchant_category_cache` (service role only, keyed by HMAC, no merchant text).
+  Crypto in `lib/crypto.ts`; categorization in `lib/categorize/` (rules, pipeline, `claude.ts`);
+  each row gets a `kind` (purchase, refund, payment, fee, interest, reward) so card payments and
+  cash back aren't counted as refunds. Deleting a card deletes its transactions.
+- RLS policies must not query their own table (Postgres: "infinite recursion detected in policy");
+  count through a `security definer` function instead, as `my_card_count()` and `my_recent_import_count()` do.
+- `/dashboard` lists the most recent saved transactions (decrypted server-side). No charts yet;
+  no UI for category overrides yet.
 - See "Build order" below for what comes next.
 
 ## Stack
@@ -115,8 +125,8 @@ recurring subscription detection.
 1. ✅ Project skeleton + landing page
 2. ✅ Google sign-in (Supabase) + empty authenticated dashboard + roles (Vercel deploy: see docs/SETUP.md)
 3. ✅ Upload page + first bank adapter (with tests)
-4. Database schema, RLS policies, encryption helpers (`lib/crypto.ts`)
-5. Categorization pipeline + Claude API integration
+4. ✅ Database schema, RLS policies, encryption helpers (`lib/crypto.ts`)
+5. ✅ Categorization pipeline + Claude API integration (override UI still to do)
 6. Dashboard charts
 7. Remaining bank adapters
 8. Account + data deletion, privacy page
@@ -124,6 +134,7 @@ recurring subscription detection.
 ## Conventions
 
 - TypeScript strict mode. No `any` without a comment explaining why.
-- Server-only modules import `"server-only"` so they can't leak into the client bundle.
+- Server-only modules import `"server-only"` so they can't leak into the client bundle
+  (Vitest aliases it to `test/server-only-stub.ts`, so they can still be unit tested).
 - Keep parsing, crypto and categorization as pure functions in `lib/` with unit tests.
 - Commands: `npm run dev`, `npm run build`, `npm run lint`, `npm test` (Vitest).

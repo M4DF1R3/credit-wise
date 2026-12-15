@@ -17,12 +17,16 @@ Never paste keys into code or commit them: they go in `.env.local` and Vercel se
 
 1. Supabase dashboard → **SQL Editor** → **New query**.
 2. Paste all of `supabase/migrations/0001_roles.sql` and click **Run**.
-3. Do the same with `supabase/migrations/0002_cards.sql`, in a new query.
-4. And with `supabase/migrations/0003_cards_edit.sql` (lets users edit their cards).
+3. Do the same with each later file in `supabase/migrations/`, in order (`0002_…`, `0003_…`, `0004_…`, `0005_…`),
+   each in a new query. `0003_cards_edit.sql` lets users edit their cards.
 
 `0001` creates the `user_roles` table (roles `user` and `admin`) with Row-Level Security,
 and gives every new sign-up the `user` role automatically. `0002` creates the `cards` table
 behind the upload page's card picker: bank, card type and last 4 digits only, own rows only.
+`0004_fix_card_cap.sql` fixes adding a card (the 50-card limit tripped a Postgres policy
+recursion error). `0005_transactions.sql` creates saved transactions (merchant text encrypted by the app), each
+user's wrapped encryption key, per-statement import records (also a 20-saves-per-hour limit),
+per-user category overrides, and the shared merchant → category cache (server-only).
 
 ## 3. Create the Google OAuth client
 
@@ -55,7 +59,27 @@ npm run dev
 
 Open <http://localhost:3000>, click **Sign in with Google**, and you should land on `/dashboard`.
 
-## 6. Make yourself admin
+## 6. Server secrets: encryption, categorization
+
+Saving transactions needs these in `.env.local` (and in Vercel, step 8). They are server-only:
+never prefix them with `NEXT_PUBLIC_`, never commit them.
+
+| Variable | Where to get it | Needed for |
+| --- | --- | --- |
+| `ENCRYPTION_MASTER_KEY` | Run `openssl rand -base64 32` once | Saving at all. Encrypts each user's data key. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API Keys → **Secret key** (`sb_secret_...`) | The shared merchant category cache. |
+| `ANTHROPIC_API_KEY` | <https://platform.claude.com/settings/keys> → Create key | AI categorization of merchants the rules don't know. |
+
+**Keep `ENCRYPTION_MASTER_KEY` safe and never change it** once real data is saved: store a copy in
+your password manager. If it's lost or replaced, every saved merchant description becomes unreadable.
+Use the same value in local, Preview and Production only if they share one Supabase project.
+
+Without `ANTHROPIC_API_KEY` or `SUPABASE_SERVICE_ROLE_KEY`, saving still works: merchants the keyword
+rules don't know are saved as "Uncategorized". Only unique merchant names are ever sent to Anthropic
+(no amounts, dates, card numbers or user details), and each one at most once thanks to the cache.
+In the Anthropic Console, consider setting a monthly spend limit for the key.
+
+## 7. Make yourself admin
 
 After you've signed in once, run this in the Supabase SQL Editor with your own email:
 
@@ -68,11 +92,12 @@ Reload `/dashboard`: an **Admin** link appears, leading to `/admin`.
 Roles can only be changed this way (SQL editor / service role); nobody can promote
 themselves from the app. Admins still can't see other users' financial data.
 
-## 7. Deploy to Vercel
+## 8. Deploy to Vercel
 
 1. <https://vercel.com/new> → import the `credit-wise` GitHub repo (framework: Next.js).
 2. **Environment Variables**: add `NEXT_PUBLIC_SUPABASE_URL` and
-   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for Production and Preview.
+   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, plus the three server secrets from step 6, for
+   Production and Preview. Mark the secrets **Sensitive**.
 3. Deploy, then add the new `https://<your-app>.vercel.app` URL to:
    - Supabase **URL Configuration**: Site URL, and Redirect URL `https://<your-app>.vercel.app/auth/callback`
    - Google client **Authorized JavaScript origins**.

@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState, useTransition } from "react";
 import { cardLabel, groupByCard, sortCards, suggestCard, type UserCard } from "@/lib/cards";
 import { decodeCsvBytes } from "@/lib/parsers/csv";
 import { adapters, parseStatement, type StatementParseResult } from "@/lib/parsers/registry";
+import { saveStatement, type SaveResult } from "./actions";
 import CardPicker from "./CardPicker";
 
 /** Statement CSVs are small; anything bigger is almost certainly the wrong file. */
@@ -155,6 +156,34 @@ function Preview({
     return id ? cardById.get(id) : undefined;
   };
   const allChosen = groups.every((g) => chosen[g.key]);
+  const [saved, setSaved] = useState<SaveResult | null>(null);
+  const [saving, startSaving] = useTransition();
+
+  function save() {
+    setSaved(null);
+    startSaving(async () => {
+      // Only the parsed rows are sent; the file itself never leaves this tab.
+      const cardByLast4 = Object.fromEntries(
+        Object.entries(chosen).filter((e): e is [string, string] => typeof e[1] === "string"),
+      );
+      try {
+        setSaved(
+          await saveStatement({
+            bankId: bank.id,
+            cardByLast4,
+            transactions: transactions.map(({ date, amount, description, cardLast4 }) => ({
+              date,
+              amount,
+              description,
+              cardLast4,
+            })),
+          }),
+        );
+      } catch {
+        setSaved({ ok: false, error: "We couldn't reach the server. Check your connection and try again." });
+      }
+    });
+  }
   const spend = transactions.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
   const credits = transactions.filter((t) => t.amount < 0).reduce((s, t) => s - t.amount, 0);
   const dates = transactions.map((t) => t.date).sort();
@@ -268,26 +297,75 @@ function Preview({
         </p>
       )}
 
-      <div className="actions">
-        <button type="button" className="cta" disabled title="Saving arrives once sign-in and the database are in place">
-          Looks right, save these <span className="soon">coming soon</span>
-        </button>
-        <button type="button" className="secondary" onClick={onReset}>
-          Choose a different file
-        </button>
-      </div>
-      {signedIn && (
+      {saved?.ok ? (
+        <SavedNotice result={saved} />
+      ) : (
+        <>
+          <div className="actions">
+            <button
+              type="button"
+              className="cta"
+              disabled={!signedIn || !allChosen || saving}
+              onClick={save}
+            >
+              {saving ? "Saving and categorizing…" : "Looks right, save these"}
+            </button>
+            <button type="button" className="secondary" onClick={onReset} disabled={saving}>
+              Choose a different file
+            </button>
+          </div>
+          {saved && !saved.ok && (
+            <p className="notice notice-error" role="alert">
+              {saved.error}
+            </p>
+          )}
+          {!signedIn && (
+            <p className="fine-print">
+              <Link href="/?next=/upload">Sign in</Link> to save your transactions.
+            </p>
+          )}
+          {signedIn && !allChosen && <p className="fine-print">Choose a card above before saving.</p>}
+          {signedIn && (
+            <p className="fine-print">
+              <Link href="/cards">Manage your cards</Link>
+            </p>
+          )}
+          <p className="fine-print">
+            Nothing has been saved yet. When you confirm, only the transactions above are kept, with merchant names
+            encrypted. The CSV file itself is never uploaded or stored. To categorize merchants we don&apos;t
+            recognize, we send their names (and nothing else: no amounts, dates, card numbers or details about you) to
+            Anthropic&apos;s Claude API.
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
+function SavedNotice({ result }: { result: Extract<SaveResult, { ok: true }> }) {
+  const { inserted, duplicates, bySource, aiAvailable } = result.summary;
+  const categorized = bySource.override + bySource.cache + bySource.rule + bySource.ai + bySource.kind;
+  return (
+    <div className="notice notice-success" role="status">
+      <p>
+        <strong>
+          Saved {inserted} {inserted === 1 ? "transaction" : "transactions"}.
+        </strong>{" "}
+        {duplicates > 0 &&
+          `${duplicates} ${duplicates === 1 ? "was" : "were"} already saved from an earlier upload and skipped. `}
+        {inserted > 0 && `${categorized} of ${inserted} categorized`}
+        {inserted > 0 && bySource.ai > 0 && ` (${bySource.ai} by AI)`}
+        {inserted > 0 && "."}
+      </p>
+      {bySource.none > 0 && (
         <p className="fine-print">
-          <Link href="/cards">Manage your cards</Link>
+          {bySource.none} {bySource.none === 1 ? "transaction is" : "transactions are"} uncategorized
+          {aiAvailable ? "." : " because AI categorization isn't set up on this server yet."}
         </p>
       )}
-      {signedIn && !allChosen && (
-        <p className="fine-print">Choose a card above before saving.</p>
-      )}
-      <p className="fine-print">
-        Nothing has been saved. When you confirm, only the transactions above are kept, encrypted. The CSV file itself
-        is never stored.
+      <p>
+        <Link href="/dashboard">Go to your dashboard</Link>
       </p>
-    </section>
+    </div>
   );
 }

@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import { CATEGORY_IDS } from "./categories";
+import { merchantKey } from "./merchant";
+import { ruleCategory } from "./rules";
+
+describe("ruleCategory", () => {
+  it.each([
+    ["TIM HORTONS #1234 TORONTO ON", "dining"],
+    ["UBER* EATS 8005928996", "dining"],
+    ["UBER *TRIP HELP.UBER.COM", "transportation"],
+    ["PETRO-CANADA 98765", "gas"],
+    ["COSTCO GAS W1234", "gas"],
+    ["COSTCO WHOLESALE W1234", "groceries"],
+    ["LOBLAWS #1234", "groceries"],
+    ["NETFLIX.COM", "subscriptions"],
+    ["AMZN Mktp CA*2K4XX1YZ3", "shopping"],
+    ["SHOPPERS DRUG MART #1234", "health"],
+    ["ROGERS ******1234", "utilities"],
+    ["AIR CANADA 0141234567890", "travel"],
+    ["LCBO/RAO #0123", "alcohol"],
+    ["SAQ 23045", "alcohol"],
+    ["HOME DEPOT #7001", "home"],
+    ["CINEPLEX #1234", "entertainment"],
+  ])("%s → %s", (desc, category) => {
+    expect(ruleCategory(merchantKey(desc))).toBe(category);
+  });
+
+  it("leaves unknown merchants for the next step", () => {
+    expect(ruleCategory(merchantKey("SQ *JOES CORNER SHOP"))).toBeNull();
+    expect(ruleCategory("")).toBeNull();
+  });
+
+  it("does not match words inside other words", () => {
+    expect(ruleCategory("COFFEEHOUSE ROASTERS")).toBeNull();
+    expect(ruleCategory("BELLWOODS")).toBeNull();
+  });
+
+  it("only returns known categories", () => {
+    for (const desc of ["TIM HORTONS", "ESSO", "IKEA", "TELUS", "PETSMART"]) {
+      expect(CATEGORY_IDS).toContain(ruleCategory(desc));
+    }
+  });
+});
