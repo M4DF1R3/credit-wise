@@ -228,3 +228,10 @@ export function defaultMonth(rows: readonly { date: string }[], today: string): 
   for (const r of rows) if (r.date > latest) latest = r.date;
   return latest ? monthOf(latest) : monthOf(today);
 }
+
+/** Every "yyyy-mm" month from `from` to `to`, newest first (empty when `from` is after `to`). */
+export function monthsBetween(from: string, to: string): string[] {
+  const out: string[] = [];
+  for (let m = to; m >= from && out.length < 1200; m = addMonths(m, -1)) out.push(m);
+  return out;
+}

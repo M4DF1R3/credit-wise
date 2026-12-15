@@ -1,7 +1,9 @@
 /**
  * The fixed spending categories. Ids are stored in `transactions.category_id`
  * and must match the rows seeded in supabase/migrations/0003_transactions.sql.
- * Add new ones at the end, in both places, and never rename an id.
+ * Never rename an id. A new one needs a migration that inserts it into
+ * public.categories (see 0008_clothes_category.sql); its place in this list is
+ * its place in the category picker.
  */
 export const CATEGORIES = [
   { id: "groceries", name: "Groceries", hint: "supermarkets, grocery stores, bakeries, butchers" },
@@ -9,7 +11,8 @@ export const CATEGORIES = [
   { id: "transportation", name: "Transportation", hint: "public transit, taxis, ride-hailing, parking, tolls, car rental, car repair" },
   { id: "gas", name: "Gas & fuel", hint: "gas stations, EV charging" },
   { id: "travel", name: "Travel", hint: "airlines, hotels, short-term rentals, travel agencies, trains, cruises" },
-  { id: "shopping", name: "Shopping", hint: "department stores, clothing, electronics, online marketplaces, general merchandise" },
+  { id: "shopping", name: "Shopping", hint: "department stores, electronics, online marketplaces, general merchandise" },
+  { id: "clothes", name: "Clothes", hint: "clothing, shoes and accessories stores, fashion retailers" },
   { id: "home", name: "Home & garden", hint: "hardware, furniture, home improvement, garden centres" },
   { id: "entertainment", name: "Entertainment", hint: "movies, concerts, events, games, sports, hobbies, books" },
   { id: "subscriptions", name: "Subscriptions", hint: "streaming, software, apps, memberships billed regularly" },

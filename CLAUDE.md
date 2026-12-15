@@ -28,7 +28,7 @@ treat privacy and security as first-class requirements, not polish.
   cash back aren't counted as refunds. Deleting a card deletes its transactions.
 - RLS policies must not query their own table (Postgres: "infinite recursion detected in policy");
   count through a `security definer` function instead, as `my_card_count()` and `my_recent_import_count()` do.
-- `/dashboard` (`?month=yyyy-mm&card=<id>`, opens on the latest month with data): KPI tiles, 12-month
+- `/dashboard` (`?month=yyyy-mm&card=<id>`, opens on the latest month with data; month/year dropdowns in `PeriodSelect.tsx`): KPI tiles, 12-month
   spend bars, spend by category, top merchants, recurring charges and that month's transactions
   (with a Card column in the All cards view). KPI tiles: month spend, daily average, recurring, year to date.
   Numbers come from `lib/insights/dashboard.ts` (pure, tested); rows are loaded and decrypted in
@@ -48,6 +48,7 @@ treat privacy and security as first-class requirements, not polish.
 - Notes: each transaction can carry a private note ("Add note" in `TransactionTable`), encrypted with the
   user's DEK in `note_ct/iv/tag` (migration `0007_transaction_notes.sql`); `changeNote` → `lib/transactions/notes.ts`.
   Uncategorized pickers get a yellow border.
+- Categories: `lib/categorize/categories.ts` + rows in `public.categories` (new ones need a migration first, e.g. `0008_clothes_category.sql` for Clothes; FK on `transactions.category_id`).
 - Deleting a transaction: "Delete" → inline "Delete? Yes / No" in `TransactionTable` (dashboard and upload result)
   calls `deleteTransaction` (RLS own rows). Re-uploading a statement that contains it brings it back (dedup hash is gone).
 - See "Build order" below for what comes next.
