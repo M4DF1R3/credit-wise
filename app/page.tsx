@@ -27,11 +27,6 @@ export default async function Home({
 
   return (
     <main className="page">
-      <header className="nav">
-        <span className="logo">
-          <span className="logo-mark" aria-hidden="true">◆</span> Credit Wise
-        </span>
-      </header>
 
       <section className="hero">
         <h1>Know where your money goes.</h1>

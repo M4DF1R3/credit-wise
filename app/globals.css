@@ -274,3 +274,27 @@ a.logo { color: inherit; text-decoration: none; }
 .card-row-actions { display: flex; align-items: center; gap: 16px; }
 .link-button.danger { color: #c0392b; }
 .link-button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* ---------- Shared header + breadcrumbs ---------- */
+
+body { min-height: 100vh; display: flex; flex-direction: column; }
+.app-header, .app-header + .page { width: 100%; }
+.app-header { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+.app-header .nav { padding: 20px 0 12px; }
+.app-header + .page { min-height: auto; flex: 1; }
+.app-header .nav-actions { flex-wrap: wrap; }
+
+.nav-link { text-decoration: none; color: var(--muted); padding: 4px 0; border-bottom: 2px solid transparent; }
+.nav-link:hover { color: var(--fg); }
+.nav-link-active { color: var(--fg); font-weight: 600; border-bottom-color: var(--accent); }
+
+.breadcrumbs { font-size: 0.9rem; color: var(--muted); padding: 0 0 4px; }
+.breadcrumbs ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.breadcrumbs li + li::before { content: "›"; margin-right: 6px; color: var(--muted); }
+.breadcrumbs a { color: var(--accent); text-decoration: none; }
+.breadcrumbs a:hover { text-decoration: underline; }
+.breadcrumbs [aria-current="page"] { color: var(--fg); }
+
+@media (max-width: 640px) {
+  .nav-email { display: none; }
+}
