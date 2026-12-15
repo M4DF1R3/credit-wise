@@ -13,6 +13,7 @@ import {
 import { applyAiResults, resolveLocally, type CategorySource } from "@/lib/categorize/pipeline";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getDataKey } from "./keys";
+import type { SavedTransaction } from "./types";
 import { occurrenceIndexes, type ValidSaveRequest } from "./validate";
 
 export type SaveSummary = {
@@ -23,7 +24,12 @@ export type SaveSummary = {
   bySource: Record<CategorySource | "kind", number>;
   /** False when the Claude API (or the shared cache) isn't configured on the server. */
   aiAvailable: boolean;
+  /** The newly saved rows (up to MAX_RETURNED), so the user can fix categories right away. */
+  saved: SavedTransaction[];
 };
+
+/** Rows sent back to the browser after a save. The rest are on the dashboard. */
+export const MAX_RETURNED = 500;
 
 export type SaveResult = { ok: true; summary: SaveSummary } | { ok: false; error: string };
 
@@ -130,6 +136,7 @@ export async function saveTransactions(
   const dedupKeys = rows.map((r) => [r.date, r.amount.toFixed(2), dedupDescription(r.description)].join("|"));
   const occurrence = occurrenceIndexes(dedupKeys);
   const bySourceAll: Record<string, CategorySource | "kind"> = {};
+  const shownByHash = new Map<string, Omit<SavedTransaction, "id">>();
   const inserts = rows.map((r, i) => {
     let category_id: CategoryId | null = null;
     let category_source: CategorySource | "kind" = "kind";
@@ -143,6 +150,13 @@ export async function saveTransactions(
     const desc = encryptText(dek, r.description, userId);
     const dedup_hash = dedupHash(dek, [dedupKeys[i], occurrence[i]]);
     bySourceAll[dedup_hash] = category_source;
+    shownByHash.set(dedup_hash, {
+      date: r.date,
+      amount: r.amount,
+      kind: r.kind,
+      categoryId: category_id,
+      description: r.description,
+    });
     return {
       user_id: userId,
       card_id: r.cardId,
@@ -162,11 +176,12 @@ export async function saveTransactions(
 
   const bySource: SaveSummary["bySource"] = { override: 0, cache: 0, rule: 0, ai: 0, kind: 0, none: 0 };
   let inserted = 0;
+  const saved: SavedTransaction[] = [];
   for (const part of chunks(inserts, INSERT_CHUNK)) {
     const { data, error } = await supabase
       .from("transactions")
       .upsert(part, { onConflict: "user_id,dedup_hash", ignoreDuplicates: true })
-      .select("dedup_hash");
+      .select("id, dedup_hash");
     if (error) {
       console.error(`save: insert failed (${error.code})`);
       return {
@@ -181,8 +196,10 @@ export async function saveTransactions(
       inserted++;
       const source = bySourceAll[row.dedup_hash as string];
       if (source) bySource[source]++;
+      const shown = shownByHash.get(row.dedup_hash as string);
+      if (shown && saved.length < MAX_RETURNED) saved.push({ id: String(row.id), ...shown });
     }
   }
 
-  return { ok: true, summary: { inserted, duplicates: inserts.length - inserted, bySource, aiAvailable } };
+  return { ok: true, summary: { inserted, duplicates: inserts.length - inserted, bySource, aiAvailable, saved } };
 }

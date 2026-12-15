@@ -2,15 +2,9 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { decryptText } from "@/lib/crypto";
 import { getDataKey } from "./keys";
+import type { SavedTransaction } from "./types";
 
-export type SavedTransaction = {
-  id: string;
-  date: string;
-  amount: number;
-  kind: string;
-  categoryId: string | null;
-  description: string;
-};
+export type { SavedTransaction } from "./types";
 
 /** The user's most recent transactions, descriptions decrypted, plus their total count. */
 export async function loadRecentTransactions(

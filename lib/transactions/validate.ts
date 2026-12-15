@@ -1,5 +1,6 @@
 import { adapters } from "@/lib/parsers/registry";
 import { cleanDescription } from "@/lib/parsers/normalize";
+import { isCategoryId, type CategoryId } from "@/lib/categorize/categories";
 
 /**
  * Checks for a statement the browser asks the server to save. The browser
@@ -98,4 +99,15 @@ export function occurrenceIndexes(keys: readonly string[]): number[] {
     seen.set(k, n + 1);
     return n;
   });
+}
+
+/** Check a "change this transaction's category" request from the browser. */
+export function validateCategoryChange(
+  input: unknown,
+): { ok: true; value: { transactionId: string; categoryId: CategoryId } } | { ok: false; error: string } {
+  if (typeof input !== "object" || input === null) return { ok: false, error: "Nothing to change." };
+  const { transactionId, categoryId } = input as Record<string, unknown>;
+  if (typeof transactionId !== "string" || !UUID.test(transactionId)) return { ok: false, error: "Unknown transaction." };
+  if (!isCategoryId(categoryId)) return { ok: false, error: "Choose one of the categories." };
+  return { ok: true, value: { transactionId, categoryId } };
 }

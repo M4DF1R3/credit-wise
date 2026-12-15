@@ -1,0 +1,14 @@
+/** A saved transaction as shown to its owner (description decrypted). Safe to send to the browser. */
+export type SavedTransaction = {
+  id: string;
+  date: string;
+  amount: number;
+  kind: string;
+  categoryId: string | null;
+  description: string;
+};
+
+/** Kinds whose category the user can change. Payments, cash back, fees and interest have fixed labels. */
+export function canChangeCategory(kind: string): boolean {
+  return kind === "purchase" || kind === "refund";
+}

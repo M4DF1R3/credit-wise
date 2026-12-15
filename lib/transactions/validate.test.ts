@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_ROWS, occurrenceIndexes, validateSaveRequest } from "./validate";
+import { MAX_ROWS, occurrenceIndexes, validateCategoryChange, validateSaveRequest } from "./validate";
 
 const card = "3f1c2b4a-5d6e-4f70-8a9b-0c1d2e3f4a5b";
 const other = "9a8b7c6d-5e4f-4a3b-9c2d-1e0f9a8b7c6d";
@@ -65,5 +65,22 @@ describe("validateSaveRequest", () => {
 describe("occurrenceIndexes", () => {
   it("numbers repeats of the same key", () => {
     expect(occurrenceIndexes(["a", "b", "a", "a", "b"])).toEqual([0, 0, 1, 2, 1]);
+  });
+});
+
+describe("validateCategoryChange", () => {
+  it("accepts a transaction id and a known category", () => {
+    expect(validateCategoryChange({ transactionId: card, categoryId: "groceries" })).toEqual({
+      ok: true,
+      value: { transactionId: card, categoryId: "groceries" },
+    });
+  });
+  it.each([
+    ["no input", null],
+    ["bad id", { transactionId: "1; drop table", categoryId: "groceries" }],
+    ["unknown category", { transactionId: card, categoryId: "casino" }],
+    ["missing category", { transactionId: card }],
+  ])("refuses %s", (_, input) => {
+    expect(validateCategoryChange(input).ok).toBe(false);
   });
 });
