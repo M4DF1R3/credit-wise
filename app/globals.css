@@ -220,3 +220,34 @@ a.logo { color: inherit; text-decoration: none; }
   cursor: pointer;
 }
 .secondary:hover { border-color: var(--accent); }
+
+/* ---------- Card picker ---------- */
+
+.card-pickers { display: grid; gap: 12px; margin: 12px 0; }
+.card-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.field {
+  font: inherit;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  max-width: 100%;
+}
+.field:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.card-picker > .field { max-width: 420px; }
+.add-card { margin-top: 8px; }
+.add-card-fields { display: flex; flex-wrap: wrap; gap: 12px; }
+.add-card-fields label { display: flex; flex-direction: column; gap: 4px; }
+.field-last4 { width: 7ch; font-variant-numeric: tabular-nums; }
+.add-card-actions { display: flex; align-items: center; gap: 16px; margin-top: 12px; }
+.secondary.small { padding: 8px 14px; }
+.add-card .fine-print { margin: 8px 0 0; }

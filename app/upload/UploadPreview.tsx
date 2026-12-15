@@ -1,8 +1,11 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import Link from "next/link";
+import { useId, useMemo, useRef, useState } from "react";
+import { cardLabel, groupByCard, sortCards, suggestCard, type UserCard } from "@/lib/cards";
 import { decodeCsvBytes } from "@/lib/parsers/csv";
 import { adapters, parseStatement, type StatementParseResult } from "@/lib/parsers/registry";
+import CardPicker from "./CardPicker";
 
 /** Statement CSVs are small; anything bigger is almost certainly the wrong file. */
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
@@ -21,7 +24,14 @@ function isCsv(file: File): boolean {
   return /\.csv$/i.test(file.name) || file.type === "text/csv";
 }
 
-export default function UploadPreview() {
+export default function UploadPreview({
+  signedIn,
+  initialCards,
+}: {
+  signedIn: boolean;
+  initialCards: UserCard[];
+}) {
+  const [cards, setCards] = useState(initialCards);
   const [state, setState] = useState<State>({ kind: "idle" });
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -64,7 +74,16 @@ export default function UploadPreview() {
   const reset = () => setState({ kind: "idle" });
 
   if (state.kind === "parsed") {
-    return <Preview fileName={state.fileName} result={state.result} onReset={reset} />;
+    return (
+      <Preview
+        fileName={state.fileName}
+        result={state.result}
+        onReset={reset}
+        signedIn={signedIn}
+        cards={cards}
+        onCardAdded={(card) => setCards((prev) => sortCards([...prev, card]))}
+      />
+    );
   }
 
   return (
@@ -113,16 +132,32 @@ function Preview({
   fileName,
   result,
   onReset,
+  signedIn,
+  cards,
+  onCardAdded,
 }: {
   fileName: string;
   result: Extract<StatementParseResult, { ok: true }>;
   onReset: () => void;
+  signedIn: boolean;
+  cards: readonly UserCard[];
+  onCardAdded: (card: UserCard) => void;
 }) {
   const { transactions, skipped, bank } = result;
+  // One picker per card number in the file; a file without card numbers gets one picker.
+  const groups = useMemo(() => groupByCard(transactions), [transactions]);
+  const [chosen, setChosen] = useState<Record<string, string | null>>(() =>
+    Object.fromEntries(groups.map((g) => [g.key, suggestCard(cards, { bankId: bank.id, last4: g.last4 }).cardId])),
+  );
+  const cardById = new Map(cards.map((c) => [c.id, c]));
+  const cardFor = (last4: string | undefined) => {
+    const id = chosen[last4 ?? ""];
+    return id ? cardById.get(id) : undefined;
+  };
+  const allChosen = groups.every((g) => chosen[g.key]);
   const spend = transactions.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
   const credits = transactions.filter((t) => t.amount < 0).reduce((s, t) => s - t.amount, 0);
   const dates = transactions.map((t) => t.date).sort();
-  const cards = [...new Set(transactions.map((t) => t.cardLast4).filter(Boolean))];
   const shown = transactions.slice(0, PREVIEW_LIMIT);
 
   return (
@@ -135,10 +170,6 @@ function Preview({
         <div>
           <span className="summary-label">Bank</span>
           <span className="summary-value">{bank.name}</span>
-        </div>
-        <div>
-          <span className="summary-label">Cards</span>
-          <span className="summary-value">{cards.length ? cards.map((c) => `••••\u00a0${c}`).join(", ") : "—"}</span>
         </div>
         <div>
           <span className="summary-label">Dates</span>
@@ -158,6 +189,32 @@ function Preview({
           <span className="summary-label">Payments &amp; refunds</span>
           <span className="summary-value">{money.format(credits)}</span>
         </div>
+      </div>
+
+      <div className="card-pickers">
+        {signedIn ? (
+          groups.map((g) => (
+            <CardPicker
+              key={g.key}
+              cards={cards}
+              value={chosen[g.key] ?? null}
+              onChange={(id) => setChosen((prev) => ({ ...prev, [g.key]: id }))}
+              onCardAdded={onCardAdded}
+              draft={suggestCard(cards, { bankId: bank.id, last4: g.last4 }).draft}
+              label={
+                groups.length === 1
+                  ? "Which card is this statement for?"
+                  : g.last4
+                    ? `Card ending ${g.last4} (${g.count} ${g.count === 1 ? "transaction" : "transactions"})`
+                    : `Rows with no card number (${g.count})`
+              }
+            />
+          ))
+        ) : (
+          <p className="notice">
+            <Link href="/?next=/upload">Sign in</Link> to choose which of your cards this statement belongs to.
+          </p>
+        )}
       </div>
 
       {skipped.length > 0 && (
@@ -192,7 +249,13 @@ function Preview({
               <tr key={i}>
                 <td className="nowrap">{fmtDate(t.date)}</td>
                 <td>{t.description}</td>
-                <td className="nowrap">{t.cardLast4 ? `••••\u00a0${t.cardLast4}` : ""}</td>
+                <td className="nowrap">
+                  {(() => {
+                    const card = cardFor(t.cardLast4);
+                    if (card) return cardLabel(card);
+                    return t.cardLast4 ? `••••\u00a0${t.cardLast4}` : "";
+                  })()}
+                </td>
                 <td className={`num nowrap${t.amount < 0 ? " credit" : ""}`}>{money.format(t.amount)}</td>
               </tr>
             ))}
@@ -213,6 +276,9 @@ function Preview({
           Choose a different file
         </button>
       </div>
+      {signedIn && !allChosen && (
+        <p className="fine-print">Choose a card above before saving.</p>
+      )}
       <p className="fine-print">
         Nothing has been saved. When you confirm, only the transactions above are kept, encrypted. The CSV file itself
         is never stored.

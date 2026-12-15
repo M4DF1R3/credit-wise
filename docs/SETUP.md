@@ -13,13 +13,15 @@ Never paste keys into code or commit them: they go in `.env.local` and Vercel se
    - **Publishable key** (`sb_publishable_...`) → `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
    - Do **not** copy the secret / service-role key yet; nothing needs it in this step.
 
-## 2. Run the roles migration
+## 2. Run the migrations
 
 1. Supabase dashboard → **SQL Editor** → **New query**.
 2. Paste all of `supabase/migrations/0001_roles.sql` and click **Run**.
+3. Do the same with `supabase/migrations/0002_cards.sql`, in a new query.
 
-This creates the `user_roles` table (roles `user` and `admin`) with Row-Level Security,
-and gives every new sign-up the `user` role automatically.
+`0001` creates the `user_roles` table (roles `user` and `admin`) with Row-Level Security,
+and gives every new sign-up the `user` role automatically. `0002` creates the `cards` table
+behind the upload page's card picker: bank, card type and last 4 digits only, own rows only.
 
 ## 3. Create the Google OAuth client
 
