@@ -33,7 +33,8 @@ treat privacy and security as first-class requirements, not polish.
   (with a Card column in the All cards view). KPI tiles: month spend, daily average, recurring, year to date.
   Numbers come from `lib/insights/dashboard.ts` (pure, tested); rows are loaded and decrypted in
   `lib/transactions/insights.ts`. "Spend" = purchases + fees + interest − refunds; payments and cash
-  back are excluded. Charts are server-rendered CSS bars (no chart library, no client JS).
+  back are excluded. Recurring charges = merchants in the Subscriptions category charged in the
+  last 45 days (add/remove one by changing a transaction's category). Charts are server-rendered CSS bars (no chart library, no client JS).
 - Changing a category: the picker in `app/components/TransactionTable.tsx` (dashboard and the upload
   result) calls `changeCategory` (`app/transactions/actions.ts` → `lib/transactions/recategorize.ts`).
   It upserts the user's `merchant_overrides` row and moves every saved purchase/refund from that

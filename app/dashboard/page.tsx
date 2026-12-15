@@ -206,6 +206,11 @@ export default async function DashboardPage({
               ))}
             </ul>
           )}
+          {d.recurring.length > 0 && (
+            <p className="muted small-text rec-hint">
+              Everything in the Subscriptions category. Change a transaction&apos;s category below to add or remove one.
+            </p>
+          )}
         </section>
       </div>
 
@@ -247,7 +252,7 @@ export default async function DashboardPage({
           </div>
           {d.recurring.length === 0 ? (
             <p className="muted">
-              None found yet. Charges show up here once they appear in two months in a row.
+              None yet. Set a transaction&apos;s category to Subscriptions and it shows up here.
             </p>
           ) : (
             <ul className="rec-list">

@@ -80,31 +80,38 @@ describe("buildDashboard", () => {
 });
 
 describe("findRecurring", () => {
-  const netflix = (date: string, amount: number) => row(date, amount, "NETFLIX.COM", { merchantHash: "nf" });
+  const sub = (date: string, amount: number, description = "NETFLIX.COM", hash = "nf") =>
+    row(date, amount, description, { merchantHash: hash, categoryId: "subscriptions" });
 
-  it("finds monthly charges of a similar amount and predicts the next one", () => {
-    const found = findRecurring([netflix("2026-09-21", 16.99), netflix("2026-10-21", 16.99), netflix("2026-11-21", 18.99)], "2026-11-30");
+  it("lists merchants in the Subscriptions category, from their latest charge", () => {
+    const found = findRecurring([sub("2026-09-21", 16.99), sub("2026-10-21", 16.99), sub("2026-11-21", 18.99)], "2026-11-30");
     expect(found).toHaveLength(1);
-    expect(found[0]).toMatchObject({ amount: 18.99, lastDate: "2026-11-21", nextDate: "2026-12-21", isNew: false, priceIncrease: 2 });
+    expect(found[0]).toMatchObject({ amount: 18.99, lastDate: "2026-11-21", nextDate: "2026-12-21", priceIncrease: 2 });
   });
 
-  it("marks a charge seen only twice recently as new", () => {
-    const found = findRecurring([netflix("2026-10-09", 14.04), netflix("2026-11-09", 14.04)], "2026-11-30");
-    expect(found[0].isNew).toBe(true);
+  it("includes a subscription charged only once", () => {
+    expect(findRecurring([sub("2026-11-09", 14.04, "XBOX GAME PASS", "xb")], "2026-11-30")).toHaveLength(1);
   });
 
-  it("ignores one-off visits, irregular amounts and cancelled subscriptions", () => {
-    const cafe = (date: string, amount: number) => row(date, amount, "CAFE", { merchantHash: "cafe" });
-    expect(findRecurring([cafe("2026-10-01", 5), cafe("2026-11-01", 25)], "2026-11-30")).toEqual([]);
-    expect(findRecurring([netflix("2026-11-21", 18.99)], "2026-11-30")).toEqual([]);
-    expect(findRecurring([netflix("2026-06-21", 16.99), netflix("2026-07-21", 16.99)], "2026-11-30")).toEqual([]);
+  it("ignores other categories, however regular", () => {
+    const rent = (date: string) => row(date, 1500, "PROPERTY CO", { merchantHash: "rent", categoryId: "utilities" });
+    expect(findRecurring([rent("2026-10-01"), rent("2026-11-01")], "2026-11-30")).toEqual([]);
   });
 
-  it("skips extra visits in the same month when following the chain", () => {
-    const g = (date: string) => row(date, 59.99, "GOODLIFE FITNESS", { merchantHash: "gl" });
-    const found = findRecurring([g("2026-09-01"), g("2026-10-01"), g("2026-10-15"), g("2026-11-01")], "2026-11-30");
-    expect(found).toHaveLength(1);
-    expect(found[0].nextDate).toBe("2026-12-01");
+  it("drops subscriptions not charged in the last 45 days", () => {
+    expect(findRecurring([sub("2026-06-21", 16.99), sub("2026-07-21", 16.99)], "2026-11-30")).toEqual([]);
+  });
+
+  it("marks a newly started one as new only when there is older data", () => {
+    const older = row("2026-05-01", 10, "LOBLAWS", { merchantHash: "lob", categoryId: "groceries" });
+    const xbox = sub("2026-11-09", 14.04, "XBOX GAME PASS", "xb");
+    expect(findRecurring([older, xbox], "2026-11-30")[0].isNew).toBe(true);
+    expect(findRecurring([xbox], "2026-11-30")[0].isNew).toBe(false);
+  });
+
+  it("moves with the category: a refund or payment never counts", () => {
+    const refund = row("2026-11-10", -9.99, "SPOTIFY", { merchantHash: "sp", categoryId: "subscriptions", kind: "refund" });
+    expect(findRecurring([refund], "2026-11-30")).toEqual([]);
   });
 });
 
