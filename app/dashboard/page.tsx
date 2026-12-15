@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { SignOutButton } from "@/app/components/SignOutButton";
 import { categoryName } from "@/lib/categorize/categories";
 import { createClient } from "@/lib/supabase/server";
 import { loadRecentTransactions } from "@/lib/transactions/read";
@@ -23,17 +22,6 @@ export default async function DashboardPage() {
 
   return (
     <main className="page">
-      <header className="nav nav-row">
-        <Link href="/" className="logo">
-          <span className="logo-mark" aria-hidden="true">◆</span> Credit Wise
-        </Link>
-        <div className="nav-actions">
-          <Link href="/cards">Your cards</Link>
-          {user.role === "admin" && <Link href="/admin">Admin</Link>}
-          <span className="muted">{user.email}</span>
-          <SignOutButton />
-        </div>
-      </header>
 
       <section className="panel">
         <h1>Welcome{user.name ? `, ${user.name.split(" ")[0]}` : ""}.</h1>

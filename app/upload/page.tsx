@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { loadCards } from "@/lib/cards-server";
 import UploadPreview from "./UploadPreview";
@@ -14,11 +13,6 @@ export default async function UploadPage() {
 
   return (
     <main className="page">
-      <header className="nav">
-        <Link href="/" className="logo">
-          <span className="logo-mark" aria-hidden="true">◆</span> Credit Wise
-        </Link>
-      </header>
 
       <section className="upload-head">
         <h1>Upload a statement</h1>
