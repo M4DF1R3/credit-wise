@@ -6,6 +6,7 @@ import { cardLabel, groupByCard, sortCards, suggestCard, type UserCard } from "@
 import { decodeCsvBytes } from "@/lib/parsers/csv";
 import { adapters, parseStatement, type StatementParseResult } from "@/lib/parsers/registry";
 import { saveStatement, type SaveResult } from "./actions";
+import TransactionTable from "@/app/components/TransactionTable";
 import CardPicker from "./CardPicker";
 
 /** Statement CSVs are small; anything bigger is almost certainly the wrong file. */
@@ -261,44 +262,48 @@ function Preview({
         </details>
       )}
 
-      <div className="table-wrap">
-        <table className="tx-table">
-          <thead>
-            <tr>
-              <th scope="col">Date</th>
-              <th scope="col">Description</th>
-              <th scope="col">Card</th>
-              <th scope="col" className="num">
-                Amount
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((t, i) => (
-              <tr key={i}>
-                <td className="nowrap">{fmtDate(t.date)}</td>
-                <td>{t.description}</td>
-                <td className="nowrap">
-                  {(() => {
-                    const card = cardFor(t.cardLast4);
-                    if (card) return cardLabel(card);
-                    return t.cardLast4 ? `••••\u00a0${t.cardLast4}` : "";
-                  })()}
-                </td>
-                <td className={`num nowrap${t.amount < 0 ? " credit" : ""}`}>{money.format(t.amount)}</td>
+      {!saved?.ok && (
+        <>
+        <div className="table-wrap">
+          <table className="tx-table">
+            <thead>
+              <tr>
+                <th scope="col">Date</th>
+                <th scope="col">Description</th>
+                <th scope="col">Card</th>
+                <th scope="col" className="num">
+                  Amount
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {transactions.length > PREVIEW_LIMIT && (
-        <p className="fine-print">
-          Showing the first {PREVIEW_LIMIT} of {transactions.length} transactions.
-        </p>
+            </thead>
+            <tbody>
+              {shown.map((t, i) => (
+                <tr key={i}>
+                  <td className="nowrap">{fmtDate(t.date)}</td>
+                  <td>{t.description}</td>
+                  <td className="nowrap">
+                    {(() => {
+                      const card = cardFor(t.cardLast4);
+                      if (card) return cardLabel(card);
+                      return t.cardLast4 ? `••••\u00a0${t.cardLast4}` : "";
+                    })()}
+                  </td>
+                  <td className={`num nowrap${t.amount < 0 ? " credit" : ""}`}>{money.format(t.amount)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {transactions.length > PREVIEW_LIMIT && (
+          <p className="fine-print">
+            Showing the first {PREVIEW_LIMIT} of {transactions.length} transactions.
+          </p>
+        )}
+        </>
       )}
 
       {saved?.ok ? (
-        <SavedNotice result={saved} />
+        <SavedNotice result={saved} onReset={onReset} />
       ) : (
         <>
           <div className="actions">
@@ -342,30 +347,43 @@ function Preview({
   );
 }
 
-function SavedNotice({ result }: { result: Extract<SaveResult, { ok: true }> }) {
-  const { inserted, duplicates, bySource, aiAvailable } = result.summary;
+function SavedNotice({ result, onReset }: { result: Extract<SaveResult, { ok: true }>; onReset: () => void }) {
+  const { inserted, duplicates, bySource, aiAvailable, saved } = result.summary;
   const categorized = bySource.override + bySource.cache + bySource.rule + bySource.ai + bySource.kind;
   return (
-    <div className="notice notice-success" role="status">
-      <p>
-        <strong>
-          Saved {inserted} {inserted === 1 ? "transaction" : "transactions"}.
-        </strong>{" "}
-        {duplicates > 0 &&
-          `${duplicates} ${duplicates === 1 ? "was" : "were"} already saved from an earlier upload and skipped. `}
-        {inserted > 0 && `${categorized} of ${inserted} categorized`}
-        {inserted > 0 && bySource.ai > 0 && ` (${bySource.ai} by AI)`}
-        {inserted > 0 && "."}
-      </p>
-      {bySource.none > 0 && (
+    <>
+      <div className="notice notice-success" role="status">
+        <p>
+          <strong>
+            Saved {inserted} {inserted === 1 ? "transaction" : "transactions"}.
+          </strong>{" "}
+          {duplicates > 0 &&
+            `${duplicates} ${duplicates === 1 ? "was" : "were"} already saved from an earlier upload and skipped. `}
+          {inserted > 0 && `${categorized} of ${inserted} categorized`}
+          {inserted > 0 && bySource.ai > 0 && ` (${bySource.ai} by AI)`}
+          {inserted > 0 && "."}
+        </p>
+        {bySource.none > 0 && (
+          <p className="fine-print">
+            {bySource.none} {bySource.none === 1 ? "transaction is" : "transactions are"} uncategorized
+            {aiAvailable ? "." : " because AI categorization isn't set up on this server yet."}
+          </p>
+        )}
+        <p>
+          <Link href="/dashboard">Go to your dashboard</Link>
+        </p>
+      </div>
+      {saved.length > 0 && <TransactionTable transactions={saved} />}
+      {inserted > saved.length && (
         <p className="fine-print">
-          {bySource.none} {bySource.none === 1 ? "transaction is" : "transactions are"} uncategorized
-          {aiAvailable ? "." : " because AI categorization isn't set up on this server yet."}
+          Showing the first {saved.length} of {inserted} saved transactions.
         </p>
       )}
-      <p>
-        <Link href="/dashboard">Go to your dashboard</Link>
-      </p>
-    </div>
+      <div className="actions">
+        <button type="button" className="secondary" onClick={onReset}>
+          Upload another statement
+        </button>
+      </div>
+    </>
   );
 }

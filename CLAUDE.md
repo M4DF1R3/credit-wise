@@ -26,8 +26,12 @@ treat privacy and security as first-class requirements, not polish.
   cash back aren't counted as refunds. Deleting a card deletes its transactions.
 - RLS policies must not query their own table (Postgres: "infinite recursion detected in policy");
   count through a `security definer` function instead, as `my_card_count()` and `my_recent_import_count()` do.
-- `/dashboard` lists the most recent saved transactions (decrypted server-side). No charts yet;
-  no UI for category overrides yet.
+- `/dashboard` lists the latest 100 saved transactions (decrypted server-side). No charts yet.
+- Changing a category: the picker in `app/components/TransactionTable.tsx` (dashboard and the upload
+  result) calls `changeCategory` (`app/transactions/actions.ts` → `lib/transactions/recategorize.ts`).
+  It upserts the user's `merchant_overrides` row and moves every saved purchase/refund from that
+  merchant; future uploads pick the override up as step 1 of the pipeline. Payments, cash back,
+  fees and interest keep fixed labels.
 - See "Build order" below for what comes next.
 
 ## Stack
@@ -127,7 +131,7 @@ recurring subscription detection.
 2. ✅ Google sign-in (Supabase) + empty authenticated dashboard + roles (Vercel deploy: see docs/SETUP.md)
 3. ✅ Upload page + first bank adapter (with tests)
 4. ✅ Database schema, RLS policies, encryption helpers (`lib/crypto.ts`)
-5. ✅ Categorization pipeline + Claude API integration (override UI still to do)
+5. ✅ Categorization pipeline + Claude API integration, with user category overrides
 6. Dashboard charts
 7. Remaining bank adapters
 8. Account + data deletion, privacy page
