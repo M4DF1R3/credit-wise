@@ -37,6 +37,7 @@ treat privacy and security as first-class requirements, not polish.
 - **Auth:** Google sign-in only, via **Supabase Auth** (Google provider). No passwords.
 - **Database:** **Supabase Postgres**, Canada region if available.
   **Row-Level Security on every table** — a user can only ever read/write their own rows.
+  New tables also need explicit `grant`s to `authenticated` (Supabase no longer adds them).
 - **Charts:** Recharts (or Tremor) for the dashboard.
 - **Categorization:** Anthropic Claude API (`claude-haiku-5-5`), server-side only.
 - **Package manager:** npm.

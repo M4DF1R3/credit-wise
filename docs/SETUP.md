@@ -17,7 +17,7 @@ Never paste keys into code or commit them: they go in `.env.local` and Vercel se
 
 1. Supabase dashboard → **SQL Editor** → **New query**.
 2. Paste all of `supabase/migrations/0001_roles.sql` and click **Run**.
-3. Do the same with each later file in `supabase/migrations/`, in order (`0002_…`, `0003_…`, `0004_…`, `0005_…`),
+3. Do the same with each later file in `supabase/migrations/`, in order (`0002_…` through `0006_…`),
    each in a new query. `0003_cards_edit.sql` lets users edit their cards.
 
 `0001` creates the `user_roles` table (roles `user` and `admin`) with Row-Level Security,
@@ -27,6 +27,12 @@ behind the upload page's card picker: bank, card type and last 4 digits only, ow
 recursion error). `0005_transactions.sql` creates saved transactions (merchant text encrypted by the app), each
 user's wrapped encryption key, per-statement import records (also a 20-saves-per-hour limit),
 per-user category overrides, and the shared merchant → category cache (server-only).
+`0006_grants_no_card_cap.sql` grants the app's database roles access to these tables (new Supabase
+projects no longer do this automatically, so without it every query fails with "permission denied")
+and removes the card limit.
+
+**Adding a table later?** Supabase won't expose it to the app on its own: add a `grant` for
+`authenticated` (matching its policies) in the same migration.
 
 ## 3. Create the Google OAuth client
 
