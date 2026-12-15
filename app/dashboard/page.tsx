@@ -4,9 +4,9 @@ import { requireUser } from "@/lib/auth";
 import { cardLabel } from "@/lib/cards";
 import { loadCards } from "@/lib/cards-server";
 import { categoryName } from "@/lib/categorize/categories";
-import { addMonths, buildDashboard, defaultMonth, isMonth, monthOf, monthsBetween } from "@/lib/insights/dashboard";
+import { addMonths, buildDashboard, isMonth, monthOf, pickPeriod } from "@/lib/insights/dashboard";
 import { createClient } from "@/lib/supabase/server";
-import { earliestTransactionDate, latestTransactionDate, loadInsightRows } from "@/lib/transactions/insights";
+import { latestTransactionDate, loadInsightRows, transactionMonths } from "@/lib/transactions/insights";
 import TransactionTable from "@/app/components/TransactionTable";
 import DashboardFilters from "./DashboardFilters";
 import PeriodSelect from "./PeriodSelect";
@@ -58,16 +58,17 @@ export default async function DashboardPage({
     );
   }
 
+  // Only periods with transactions (on the chosen card) are offered.
+  const availableMonths = await transactionMonths(supabase, cardId);
+  const years = [...new Set(availableMonths.map((m) => m.slice(0, 4)))];
+
   if (params.view === "year") {
-    const earliest = (await earliestTransactionDate(supabase, cardId)) ?? latest;
     return (
-      <YearView userId={user.id} cards={cards} cardId={cardId} latest={latest} earliest={earliest} yearParam={params.year} />
+      <YearView userId={user.id} cards={cards} cardId={cardId} latest={latest} years={years} yearParam={params.year} />
     );
   }
 
-  const latestMonth = monthOf(latest);
-  const earliestMonth = monthOf((await earliestTransactionDate(supabase, cardId)) ?? latest);
-  const month = isMonth(params.month) && params.month <= latestMonth ? params.month : defaultMonth([{ date: latest }], today);
+  const month = pickPeriod(isMonth(params.month) ? params.month : undefined, availableMonths) ?? monthOf(latest);
   const rows = await loadInsightRows(supabase, user.id, month, cardId);
   const d = buildDashboard(rows, month, today);
 
@@ -117,7 +118,7 @@ export default async function DashboardPage({
             label="Month"
             name="month"
             value={month}
-            options={monthsBetween(month < earliestMonth ? month : earliestMonth, latestMonth).map((m) => ({
+            options={availableMonths.map((m) => ({
               value: m,
               label: monthLong.format(asDate(m)),
             }))}

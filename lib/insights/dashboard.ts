@@ -229,9 +229,15 @@ export function defaultMonth(rows: readonly { date: string }[], today: string): 
   return latest ? monthOf(latest) : monthOf(today);
 }
 
-/** Every "yyyy-mm" month from `from` to `to`, newest first (empty when `from` is after `to`). */
-export function monthsBetween(from: string, to: string): string[] {
-  const out: string[] = [];
-  for (let m = to; m >= from && out.length < 1200; m = addMonths(m, -1)) out.push(m);
-  return out;
+/**
+ * The period to show from those that have data (`available`, newest first):
+ * the requested one if it has data, else the closest one before it, else the
+ * newest. So switching to a card that has nothing in the month on screen lands
+ * on its nearest earlier month rather than an empty page.
+ */
+export function pickPeriod(requested: string | undefined, available: readonly string[]): string | null {
+  if (available.length === 0) return null;
+  if (!requested) return available[0];
+  if (available.includes(requested)) return requested;
+  return available.find((p) => p < requested) ?? available[available.length - 1];
 }

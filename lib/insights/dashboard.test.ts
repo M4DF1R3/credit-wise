@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addMonths, buildDashboard, defaultMonth, findRecurring, isMonth, merchantName, monthsBetween, type InsightRow } from "./dashboard";
+import { addMonths, buildDashboard, defaultMonth, findRecurring, isMonth, merchantName, pickPeriod, type InsightRow } from "./dashboard";
 
 function row(date: string, amount: number, description: string, extra: Partial<InsightRow> = {}): InsightRow {
   return { date, amount, description, kind: "purchase", categoryId: null, merchantHash: null, ...extra };
@@ -127,10 +127,15 @@ describe("year-to-date spend", () => {
   });
 });
 
-describe("monthsBetween", () => {
-  it("lists months newest first, across years", () => {
-    expect(monthsBetween("2025-11", "2026-02")).toEqual(["2026-02", "2026-01", "2025-12", "2025-11"]);
-    expect(monthsBetween("2026-03", "2026-03")).toEqual(["2026-03"]);
-    expect(monthsBetween("2026-04", "2026-03")).toEqual([]);
+describe("pickPeriod", () => {
+  const months = ["2026-11", "2026-09", "2026-06"];
+  it("keeps a period that has data", () => expect(pickPeriod("2026-09", months)).toBe("2026-09"));
+  it("falls back to the closest earlier period with data", () => expect(pickPeriod("2026-10", months)).toBe("2026-09"));
+  it("uses the oldest when the request is before all data", () => expect(pickPeriod("2025-01", months)).toBe("2026-06"));
+  it("uses the newest when nothing is requested or the request is after all data", () => {
+    expect(pickPeriod(undefined, months)).toBe("2026-11");
+    expect(pickPeriod("2027-03", months)).toBe("2026-11");
   });
+  it("returns null with no data", () => expect(pickPeriod("2026-11", [])).toBeNull());
+  it("works for years too", () => expect(pickPeriod("2025", ["2026", "2024"])).toBe("2024"));
 });
