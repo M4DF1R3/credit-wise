@@ -31,6 +31,9 @@ export default async function DashboardPage() {
 
       <section className="empty" aria-label="Spending insights">
         <p>No statements yet.</p>
+        <p>
+          <Link href="/upload">Preview a statement</Link> to see what we read from your bank&apos;s CSV.
+        </p>
       </section>
     </main>
   );

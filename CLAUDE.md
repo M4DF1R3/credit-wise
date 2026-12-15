@@ -8,6 +8,11 @@ treat privacy and security as first-class requirements, not polish.
 
 - Landing page, Google sign-in (Supabase Auth), protected `/dashboard`, admin-only `/admin`.
 - One-time setup steps (Supabase, Google OAuth, Vercel, granting admin) are in `docs/SETUP.md`.
+- `/upload`: a client-side CSV preview (parsed in the browser, nothing uploaded or
+  saved yet). Parser registry, a generic config-driven adapter
+  (`lib/parsers/generic.ts`) and adapters for RBC, CIBC, TD, Canadian Tire
+  Triangle and MBNA.
+- Saving transactions (step 4) is not built yet.
 - See "Build order" below for what comes next.
 
 ## Stack
@@ -53,7 +58,8 @@ treat privacy and security as first-class requirements, not polish.
 
 ## CSV ingestion
 
-- One **adapter per bank** in `lib/parsers/<bank>.ts` (RBC, TD, BMO, Scotiabank,
+- One **adapter per bank** in `lib/parsers/<bank>.ts`, normally a
+  `defineCsvAdapter({...})` config (see `generic.ts`); headerless exports are supported (RBC, TD, BMO, Scotiabank,
   CIBC, Amex Canada, Tangerine, Desjardins, National Bank, …).
 - Each adapter exports `detect(headers, sampleRows): boolean` and
   `parse(rows): Transaction[]`. A registry picks the adapter by header detection.
@@ -103,7 +109,7 @@ recurring subscription detection.
 
 1. ✅ Project skeleton + landing page
 2. ✅ Google sign-in (Supabase) + empty authenticated dashboard + roles (Vercel deploy: see docs/SETUP.md)
-3. Upload page + first bank adapter (with tests)
+3. ✅ Upload page + first bank adapter (with tests)
 4. Database schema, RLS policies, encryption helpers (`lib/crypto.ts`)
 5. Categorization pipeline + Claude API integration
 6. Dashboard charts
@@ -115,4 +121,4 @@ recurring subscription detection.
 - TypeScript strict mode. No `any` without a comment explaining why.
 - Server-only modules import `"server-only"` so they can't leak into the client bundle.
 - Keep parsing, crypto and categorization as pure functions in `lib/` with unit tests.
-- Commands: `npm run dev`, `npm run build`, `npm run lint`.
+- Commands: `npm run dev`, `npm run build`, `npm run lint`, `npm test` (Vitest).

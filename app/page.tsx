@@ -51,6 +51,9 @@ export default async function Home({
             Sign-in didn&apos;t complete. Please try again.
           </p>
         )}
+        <p className="fine-print">
+          Want a peek? <Link href="/upload">Preview a statement</Link> right in your browser. Nothing is uploaded.
+        </p>
       </section>
 
       <section className="features" aria-label="Features">

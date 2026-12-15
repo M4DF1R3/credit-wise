@@ -9,6 +9,7 @@ your money goes. Data is encrypted and never shared.
 npm install
 cp .env.example .env.local  # fill in Supabase values
 npm run dev
+npm test   # parser unit tests
 ```
 
 Open http://localhost:3000.
