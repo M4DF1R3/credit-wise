@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { recategorize, type RecategorizeResult } from "@/lib/transactions/recategorize";
 import { saveNote, type NoteResult } from "@/lib/transactions/notes";
-import { validateCategoryChange, validateNoteChange } from "@/lib/transactions/validate";
+import { validateCategoryChange, validateNoteChange, validateTransactionId } from "@/lib/transactions/validate";
 
 export type { RecategorizeResult } from "@/lib/transactions/recategorize";
 export type { NoteResult } from "@/lib/transactions/notes";
@@ -44,4 +44,24 @@ export async function changeNote(input: unknown): Promise<NoteResult> {
   } catch {
     return { ok: false, error: "We couldn't save the note. Please try again." };
   }
+}
+
+export type DeleteResult = { ok: true } | { ok: false; error: string };
+
+/**
+ * Delete one of the user's saved transactions. RLS limits the delete to their
+ * own rows, so another user's id simply matches nothing.
+ */
+export async function deleteTransaction(input: unknown): Promise<DeleteResult> {
+  const checked = validateTransactionId(input);
+  if (!checked.ok) return checked;
+
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  if (!auth?.claims?.sub) return { ok: false, error: "Sign in to delete transactions." };
+
+  const { data, error } = await supabase.from("transactions").delete().eq("id", checked.value).select("id");
+  if (error) return { ok: false, error: "We couldn't delete the transaction. Please try again." };
+  if (!data || data.length === 0) return { ok: false, error: "That transaction was already deleted." };
+  return { ok: true };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_NOTE, MAX_ROWS, occurrenceIndexes, validateCategoryChange, validateNoteChange, validateSaveRequest } from "./validate";
+import { MAX_NOTE, MAX_ROWS, occurrenceIndexes, validateCategoryChange, validateNoteChange, validateSaveRequest, validateTransactionId } from "./validate";
 
 const card = "3f1c2b4a-5d6e-4f70-8a9b-0c1d2e3f4a5b";
 const other = "9a8b7c6d-5e4f-4a3b-9c2d-1e0f9a8b7c6d";
@@ -104,5 +104,14 @@ describe("validateNoteChange", () => {
     expect(validateNoteChange({ transactionId: id, note: "x".repeat(MAX_NOTE + 1) }).ok).toBe(false);
     expect(validateNoteChange({ transactionId: "nope", note: "hi" }).ok).toBe(false);
     expect(validateNoteChange({ transactionId: id, note: 5 }).ok).toBe(false);
+  });
+});
+
+describe("validateTransactionId", () => {
+  it("accepts a UUID and rejects anything else", () => {
+    const id = "0b7e7a52-5f0e-4a49-9d3a-2a4f2c9f9b11";
+    expect(validateTransactionId({ transactionId: id })).toEqual({ ok: true, value: id });
+    expect(validateTransactionId({ transactionId: "1; drop table" }).ok).toBe(false);
+    expect(validateTransactionId(null).ok).toBe(false);
   });
 });

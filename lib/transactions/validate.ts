@@ -129,3 +129,11 @@ export function validateNoteChange(
   if (clean.length > MAX_NOTE) return { ok: false, error: `Notes can be up to ${MAX_NOTE} characters.` };
   return { ok: true, value: { transactionId, note: clean } };
 }
+
+/** A transaction the browser asks to delete: just its id. */
+export function validateTransactionId(input: unknown): { ok: true; value: string } | { ok: false; error: string } {
+  if (typeof input !== "object" || input === null) return { ok: false, error: "Unknown transaction." };
+  const { transactionId } = input as Record<string, unknown>;
+  if (typeof transactionId !== "string" || !UUID.test(transactionId)) return { ok: false, error: "Unknown transaction." };
+  return { ok: true, value: transactionId };
+}
