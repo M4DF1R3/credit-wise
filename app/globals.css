@@ -433,3 +433,7 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
   .year-cats .share-col { display: none; }
   .year-cats { min-width: 0; }
 }
+
+.tx-actions { width: 1%; }
+.tx-actions .link-button { font-size: 0.85rem; }
+.confirm-delete { display: inline-flex; align-items: center; gap: 10px; font-size: 0.85rem; }

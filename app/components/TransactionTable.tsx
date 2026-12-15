@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { changeCategory, changeNote } from "@/app/transactions/actions";
+import { changeCategory, changeNote, deleteTransaction } from "@/app/transactions/actions";
 import { CATEGORIES, categoryName } from "@/lib/categorize/categories";
 import { canChangeCategory, type SavedTransaction } from "@/lib/transactions/types";
 
@@ -39,6 +39,30 @@ export default function TransactionTable({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [savingNote, setSavingNote] = useState(false);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  function remove(row: SavedTransaction) {
+    setDeletingId(row.id);
+    setStatus(null);
+    startTransition(async () => {
+      try {
+        const result = await deleteTransaction({ transactionId: row.id });
+        if (!result.ok) {
+          setStatus({ kind: "error", message: result.error });
+          return;
+        }
+        setRows((prev) => prev.filter((r) => r.id !== row.id));
+        setStatus({ kind: "ok", message: `Deleted ${row.description}.` });
+        router.refresh();
+      } catch {
+        setStatus({ kind: "error", message: "We couldn't reach the server. Check your connection and try again." });
+      } finally {
+        setDeletingId(null);
+        setConfirmingId(null);
+      }
+    });
+  }
 
   function startNote(row: SavedTransaction) {
     setEditingId(row.id);
@@ -119,6 +143,9 @@ export default function TransactionTable({
               <th scope="col" className="num">
                 Amount
               </th>
+              <th scope="col">
+                <span className="visually-hidden">Actions</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -197,6 +224,34 @@ export default function TransactionTable({
                   )}
                 </td>
                 <td className={`num nowrap${t.amount < 0 ? " credit" : ""}`}>{money.format(t.amount)}</td>
+                <td className="nowrap tx-actions">
+                  {confirmingId === t.id ? (
+                    <span className="confirm-delete" role="group" aria-label={`Delete ${t.description}?`}>
+                      <span>Delete?</span>
+                      <button
+                        type="button"
+                        className="link-button danger"
+                        onClick={() => remove(t)}
+                        disabled={deletingId !== null}
+                        autoFocus
+                      >
+                        {deletingId === t.id ? "Deleting…" : "Yes"}
+                      </button>
+                      <button type="button" className="link-button" onClick={() => setConfirmingId(null)} disabled={deletingId !== null}>
+                        No
+                      </button>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="link-button danger"
+                      onClick={() => setConfirmingId(t.id)}
+                      aria-label={`Delete ${t.description}`}
+                    >
+                      Delete
+                    </button>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
