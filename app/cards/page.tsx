@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { loadCards } from "@/lib/cards-server";
 import CardsManager from "./CardsManager";
@@ -12,15 +11,6 @@ export default async function CardsPage() {
 
   return (
     <main className="page">
-      <header className="nav nav-row">
-        <Link href="/" className="logo">
-          <span className="logo-mark" aria-hidden="true">◆</span> Credit Wise
-        </Link>
-        <div className="nav-actions">
-          <Link href="/dashboard">Dashboard</Link>
-          <Link href="/upload">Upload</Link>
-        </div>
-      </header>
 
       <section className="upload-head">
         <h1>Your cards</h1>

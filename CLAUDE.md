@@ -7,6 +7,8 @@ treat privacy and security as first-class requirements, not polish.
 ## Current status
 
 - Landing page, Google sign-in (Supabase Auth), protected `/dashboard`, admin-only `/admin`.
+- Shared header nav + breadcrumbs for every page in the root layout (`app/components/AppNav.tsx`,
+  trail logic in `lib/breadcrumbs.ts`). Pages should not render their own header.
 - One-time setup steps (Supabase, Google OAuth, Vercel, granting admin) are in `docs/SETUP.md`.
 - `/upload`: a client-side CSV preview (parsed in the browser, nothing uploaded or
   saved yet). Parser registry, a generic config-driven adapter
