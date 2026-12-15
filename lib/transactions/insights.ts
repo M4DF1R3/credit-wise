@@ -32,6 +32,17 @@ export async function loadInsightRows(
 ): Promise<InsightTransaction[]> {
   const from = `${addMonths(month, -11)}-01`;
   const to = `${month}-${String(daysInMonth(month)).padStart(2, "0")}`;
+  return loadInsightRowsBetween(supabase, userId, from, to, cardId);
+}
+
+/** The user's transactions from `from` to `to` (yyyy-mm-dd, both included), decrypted server-side. */
+export async function loadInsightRowsBetween(
+  supabase: SupabaseClient,
+  userId: string,
+  from: string,
+  to: string,
+  cardId: string | null,
+): Promise<InsightTransaction[]> {
 
   const raw: Record<string, unknown>[] = [];
   for (let offset = 0; offset < MAX_ROWS; offset += PAGE) {
