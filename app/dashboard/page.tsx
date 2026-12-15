@@ -28,6 +28,7 @@ export default async function DashboardPage() {
           <span className="logo-mark" aria-hidden="true">◆</span> Credit Wise
         </Link>
         <div className="nav-actions">
+          <Link href="/cards">Your cards</Link>
           {user.role === "admin" && <Link href="/admin">Admin</Link>}
           <span className="muted">{user.email}</span>
           <SignOutButton />

@@ -15,6 +15,8 @@ treat privacy and security as first-class requirements, not polish.
 - Card picker on `/upload` (signed-in users): one list of the user's cards
   ("TD Visa •••• 1234") from `public.cards` (issuer, network, last 4 only; RLS own rows),
   preselected from the CSV's bank + last 4, with "Add a new card". Logic in `lib/cards.ts`.
+- `/cards` (signed-in): add, edit and delete cards (server actions in `app/cards/actions.ts`,
+  shared form in `app/components/CardForm.tsx`). Migration `0003_cards_edit.sql` allows updates.
 - Saving (steps 4–5): "Looks right, save these" on `/upload` calls the `saveStatement` server action
   (`app/upload/actions.ts` → `lib/transactions/save.ts`). Schema in `supabase/migrations/0005_transactions.sql`:
   `transactions`, `user_keys` (wrapped DEKs), `import_batches` (also the 20 saves/hour limit),
@@ -43,7 +45,7 @@ treat privacy and security as first-class requirements, not polish.
 
 - Supabase clients: `lib/supabase/client.ts` (browser), `lib/supabase/server.ts` (server-only),
   `lib/supabase/proxy.ts` + root `proxy.ts` (Next 16's middleware) refresh the session and
-  redirect signed-out users away from `/dashboard` and `/admin`.
+  redirect signed-out users away from `/dashboard`, `/cards` and `/admin`.
 - Always identify users with `supabase.auth.getClaims()` (verified), never `getSession()` on the server.
 - Roles live in `public.user_roles` (`user` | `admin`, see `supabase/migrations/`). New users get
   `user` via trigger. Roles change only via SQL editor / service role — no write policies.

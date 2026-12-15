@@ -325,6 +325,11 @@ function Preview({
             </p>
           )}
           {signedIn && !allChosen && <p className="fine-print">Choose a card above before saving.</p>}
+          {signedIn && (
+            <p className="fine-print">
+              <Link href="/cards">Manage your cards</Link>
+            </p>
+          )}
           <p className="fine-print">
             Nothing has been saved yet. When you confirm, only the transactions above are kept, with merchant names
             encrypted. The CSV file itself is never uploaded or stored. To categorize merchants we don&apos;t
