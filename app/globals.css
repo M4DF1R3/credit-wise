@@ -367,3 +367,4 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 @media (prefers-color-scheme: dark) {
   .kpi-note.up, .tag-up { color: #f08a6e; border-color: #f08a6e; }
 }
+.rec-hint { margin: 10px 0 0; }

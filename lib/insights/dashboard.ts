@@ -27,7 +27,7 @@ export type RecurringCharge = {
   amount: number;
   lastDate: string;
   nextDate: string;
-  /** First seen within the last two months. */
+  /** First charged within the last 45 days (when there is older data). */
   isNew: boolean;
   /** The latest charge is higher than the one before, by this much (0 when not). */
   priceIncrease: number;
@@ -49,6 +49,7 @@ export type Dashboard = {
   recurringMonthly: number;
 };
 
+const SUBSCRIPTIONS = "subscriptions";
 const SPEND_KINDS = new Set(["purchase", "refund", "fee", "interest"]);
 
 export function isSpend(kind: string): boolean {
@@ -106,47 +107,37 @@ function sameDayNextMonth(date: string): string {
 }
 
 /**
- * Charges that come back about once a month for about the same amount: at least
- * two charges 26–35 days apart within 15% of each other, the latest within 45
- * days of `today` (older ones were probably cancelled).
+ * Recurring charges are the merchants the user's transactions put in the
+ * Subscriptions category (by the categorization pipeline or the user's own
+ * category change), charged within 45 days of `today`; older ones were probably
+ * cancelled. One entry per merchant, from its latest charge.
  */
 export function findRecurring(rows: readonly InsightRow[], today: string): RecurringCharge[] {
   const groups = new Map<string, InsightRow[]>();
   for (const r of rows) {
-    if (r.kind !== "purchase" || r.amount <= 0) continue;
+    if (r.kind !== "purchase" || r.amount <= 0 || r.categoryId !== SUBSCRIPTIONS) continue;
     const k = groupKey(r);
-    if (k === "text:") continue;
     const list = groups.get(k);
     if (list) list.push(r);
     else groups.set(k, [r]);
   }
+  // "New" only means something when there's older data to compare with.
+  const earliest = rows.reduce((min, r) => (r.date < min ? r.date : min), today);
+  const hasHistory = daysBetween(earliest, today) > 62;
 
   const found: RecurringCharge[] = [];
   for (const list of groups.values()) {
-    if (list.length < 2) continue;
     list.sort((a, b) => a.date.localeCompare(b.date));
     const last = list[list.length - 1];
     if (daysBetween(last.date, today) > 45) continue;
-
-    // Walk back from the latest charge while the chain stays monthly and similar in price.
-    const chain = [last];
-    for (let i = list.length - 2; i >= 0; i--) {
-      const gap = daysBetween(list[i].date, chain[chain.length - 1].date);
-      if (gap < 26) continue; // a second visit in the same month: not part of the chain
-      if (gap > 35) break;
-      if (Math.abs(list[i].amount - last.amount) > 0.15 * last.amount) break;
-      chain.push(list[i]);
-    }
-    if (chain.length < 2) continue;
-
-    const previous = chain[1];
+    const previous = list.length > 1 ? list[list.length - 2] : null;
     found.push({
       name: merchantName(last.description),
       amount: last.amount,
       lastDate: last.date,
       nextDate: sameDayNextMonth(last.date),
-      isNew: daysBetween(chain[chain.length - 1].date, today) <= 62 && chain.length <= 2,
-      priceIncrease: round2(Math.max(0, last.amount - previous.amount)),
+      isNew: hasHistory && daysBetween(list[0].date, today) <= 45,
+      priceIncrease: previous ? round2(Math.max(0, last.amount - previous.amount)) : 0,
     });
   }
   return found.sort((a, b) => b.amount - a.amount);
