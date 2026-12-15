@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { changeCategory } from "@/app/transactions/actions";
 import { CATEGORIES, categoryName } from "@/lib/categorize/categories";
@@ -25,6 +26,7 @@ export default function TransactionTable({ transactions }: { transactions: reado
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>(null);
   const [, startTransition] = useTransition();
+  const router = useRouter();
 
   function change(row: SavedTransaction, categoryId: string) {
     if (categoryId === row.categoryId) return;
@@ -39,6 +41,8 @@ export default function TransactionTable({ transactions }: { transactions: reado
         }
         const updated = new Set([...result.updatedIds, row.id]);
         setRows((prev) => prev.map((r) => (updated.has(r.id) ? { ...r, categoryId: result.categoryId } : r)));
+        // Re-render server components (the dashboard's charts) with the new categories.
+        router.refresh();
         const others = result.updatedIds.filter((id) => id !== row.id).length;
         const name = categoryName(result.categoryId);
         setStatus({

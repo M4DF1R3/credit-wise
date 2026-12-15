@@ -28,7 +28,11 @@ treat privacy and security as first-class requirements, not polish.
   cash back aren't counted as refunds. Deleting a card deletes its transactions.
 - RLS policies must not query their own table (Postgres: "infinite recursion detected in policy");
   count through a `security definer` function instead, as `my_card_count()` and `my_recent_import_count()` do.
-- `/dashboard` lists the latest 100 saved transactions (decrypted server-side). No charts yet.
+- `/dashboard` (`?month=yyyy-mm&card=<id>`, opens on the latest month with data): KPI tiles, 12-month
+  spend bars, spend by category, top merchants, recurring charges and that month's transactions.
+  Numbers come from `lib/insights/dashboard.ts` (pure, tested); rows are loaded and decrypted in
+  `lib/transactions/insights.ts`. "Spend" = purchases + fees + interest − refunds; payments and cash
+  back are excluded. Charts are server-rendered CSS bars (no chart library, no client JS).
 - Changing a category: the picker in `app/components/TransactionTable.tsx` (dashboard and the upload
   result) calls `changeCategory` (`app/transactions/actions.ts` → `lib/transactions/recategorize.ts`).
   It upserts the user's `merchant_overrides` row and moves every saved purchase/refund from that
@@ -134,7 +138,7 @@ recurring subscription detection.
 3. ✅ Upload page + first bank adapter (with tests)
 4. ✅ Database schema, RLS policies, encryption helpers (`lib/crypto.ts`)
 5. ✅ Categorization pipeline + Claude API integration, with user category overrides
-6. Dashboard charts
+6. ✅ Dashboard charts (overview grid)
 7. Remaining bank adapters
 8. Account + data deletion, privacy page
 
