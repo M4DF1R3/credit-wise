@@ -173,6 +173,9 @@ a.logo { color: inherit; text-decoration: none; }
 .notice summary { cursor: pointer; font-weight: 600; }
 .notice ul { margin: 8px 0 0; padding-left: 20px; color: var(--muted); }
 .notice-error { border-color: #c0392b; color: #c0392b; }
+.notice-success { border-color: var(--accent); }
+.notice-success p { margin: 0 0 8px; }
+.notice-success p:last-child { margin-bottom: 0; }
 
 .fine-print { color: var(--muted); font-size: 0.9rem; margin: 16px 0; }
 
