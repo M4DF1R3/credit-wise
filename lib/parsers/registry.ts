@@ -1,4 +1,4 @@
-import { readCsv, toRecords } from "./csv";
+import { CsvError, readCsv, toRecords } from "./csv";
 import { cibc } from "./cibc";
 import { ctfs } from "./ctfs";
 import { mbna } from "./mbna";
@@ -47,7 +47,13 @@ export function detectAdapter(
  * memory; the caller is responsible for discarding the original file.
  */
 export function parseStatement(text: string, list: readonly BankAdapter[] = adapters): StatementParseResult {
-  const parsed = readCsv(text);
+  let parsed: ReturnType<typeof readCsv>;
+  try {
+    parsed = readCsv(text);
+  } catch (e) {
+    if (e instanceof CsvError) return { ok: false, error: e.message };
+    throw e;
+  }
   if (parsed.length === 0) return { ok: false, error: "The file is empty." };
 
   const found = detectAdapter(

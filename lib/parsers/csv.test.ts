@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeCsvBytes, readCsv, toRecords } from "./csv";
+import { CsvError, MAX_CELLS_PER_ROW, decodeCsvBytes, readCsv, toRecords } from "./csv";
 
 describe("readCsv", () => {
   it("handles quotes, escaped quotes, embedded commas and newlines", () => {
@@ -19,6 +19,23 @@ describe("readCsv", () => {
       ["e", "f"],
     ]);
     expect(rows.map((r) => r.line)).toEqual([1, 3, 4]);
+  });
+
+  it("keeps a quote inside an unquoted field as a literal", () => {
+    const rows = readCsv('01/23/2026,BEST BUY 55" TV,500.00,,503.00\n01/24/2026,NEXT,1.00,,504.00');
+    expect(rows.map((r) => r.cells)).toEqual([
+      ["01/23/2026", 'BEST BUY 55" TV', "500.00", "", "503.00"],
+      ["01/24/2026", "NEXT", "1.00", "", "504.00"],
+    ]);
+  });
+
+  it("rejects an unclosed quote instead of swallowing the rest of the file", () => {
+    expect(() => readCsv('a,"open\nb,c\nd,e')).toThrow(CsvError);
+    expect(() => readCsv('a,"open\nb,c\nd,e')).toThrow(/Line 1/);
+  });
+
+  it("rejects absurdly wide rows", () => {
+    expect(() => readCsv("x,".repeat(MAX_CELLS_PER_ROW + 1))).toThrow(CsvError);
   });
 
   it("strips a BOM", () => {

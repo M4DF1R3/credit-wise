@@ -84,6 +84,11 @@ describe("headerless detection", () => {
     expect(parseStatement("01/10/2026,X,1.00,2.00,1.00").ok).toBe(false);
   });
 
+  it("keeps every row when a description contains a stray quote", () => {
+    const r = parseStatement(['01/23/2026,BEST BUY 55" TV,500.00,,503.00', "01/24/2026,B,2.00,,505.00"].join("\n"));
+    expect(r.ok && r.transactions.map((t) => t.amount)).toEqual([500, 2]);
+  });
+
   it("tolerates a junk footer row in a headerless file", () => {
     const r = parseStatement(["01/10/2026,A,1.00,,1.00", "01/11/2026,B,2.00,,3.00", "Total,,3.00,,"].join("\n"));
     expect(r.ok && r.transactions).toHaveLength(2);

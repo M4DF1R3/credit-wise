@@ -90,8 +90,16 @@ describe("rbc.parse edge cases", () => {
     ...over,
   });
 
-  it("falls back to USD$ for a US-dollar card", () => {
-    expect(rbc.parse([row({ CAD$: "", USD$: "-9.99" })])[0].amount).toBe(9.99);
+  it("skips US-dollar rows instead of counting them as CAD", () => {
+    const reasons: string[] = [];
+    expect(rbc.parse([row({ CAD$: "", USD$: "-9.99" })], { skip: (_r, why) => reasons.push(why) })).toEqual([]);
+    expect(reasons).toEqual(["US-dollar amount (not supported yet)"]);
+  });
+
+  it("skips Line of Credit rows", () => {
+    const reasons: string[] = [];
+    expect(rbc.parse([row({ "Account Type": "Line of Credit" })], { skip: (_r, why) => reasons.push(why) })).toEqual([]);
+    expect(reasons).toEqual(["Not a credit card account (Line of Credit)"]);
   });
 
   it("falls back to Description 2 when Description 1 is empty", () => {
