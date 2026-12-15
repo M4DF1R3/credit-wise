@@ -8,6 +8,8 @@ export type SavedTransaction = {
   description: string;
   /** "TD Visa •••• 1234", set where several cards are shown together. */
   card?: string;
+  /** The owner's private note (decrypted), "" when there is none. */
+  note?: string;
 };
 
 /** Kinds whose category the user can change. Payments, cash back, fees and interest have fixed labels. */

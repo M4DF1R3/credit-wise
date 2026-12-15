@@ -2,9 +2,11 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { recategorize, type RecategorizeResult } from "@/lib/transactions/recategorize";
-import { validateCategoryChange } from "@/lib/transactions/validate";
+import { saveNote, type NoteResult } from "@/lib/transactions/notes";
+import { validateCategoryChange, validateNoteChange } from "@/lib/transactions/validate";
 
 export type { RecategorizeResult } from "@/lib/transactions/recategorize";
+export type { NoteResult } from "@/lib/transactions/notes";
 
 /**
  * Change a saved transaction's category. It becomes the user's own category
@@ -24,5 +26,22 @@ export async function changeCategory(input: unknown): Promise<RecategorizeResult
     return await recategorize(supabase, userId, checked.value.transactionId, checked.value.categoryId);
   } catch {
     return { ok: false, error: "We couldn't change the category. Please try again." };
+  }
+}
+
+/** Save, change or clear (empty text) the private note on one of the user's transactions. */
+export async function changeNote(input: unknown): Promise<NoteResult> {
+  const checked = validateNoteChange(input);
+  if (!checked.ok) return checked;
+
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  const userId = auth?.claims?.sub;
+  if (!userId) return { ok: false, error: "Sign in to add notes." };
+
+  try {
+    return await saveNote(supabase, userId, checked.value.transactionId, checked.value.note);
+  } catch {
+    return { ok: false, error: "We couldn't save the note. Please try again." };
   }
 }

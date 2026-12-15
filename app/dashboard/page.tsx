@@ -85,13 +85,14 @@ export default async function DashboardPage({
   const monthRows = rows.filter((r) => monthOf(r.date) === month);
   const cardNames = new Map(cards.map((c) => [c.id, cardLabel(c)]));
   const showCard = !cardId && cards.length > 1;
-  const tableRows = monthRows.slice(0, MAX_TABLE_ROWS).map(({ id, date, amount, kind, categoryId, description, cardId: rowCard }) => ({
+  const tableRows = monthRows.slice(0, MAX_TABLE_ROWS).map(({ id, date, amount, kind, categoryId, description, note, cardId: rowCard }) => ({
     id,
     date,
     amount,
     kind,
     categoryId,
     description,
+    note,
     card: cardNames.get(rowCard),
   }));
   const selectedCard = cards.find((c) => c.id === cardId);

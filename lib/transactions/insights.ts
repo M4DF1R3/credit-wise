@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { decryptText } from "@/lib/crypto";
 import { addMonths, daysInMonth, type InsightRow } from "@/lib/insights/dashboard";
 import { getDataKey } from "./keys";
+import { readNote } from "./notes";
 import type { SavedTransaction } from "./types";
 
 export type InsightTransaction = InsightRow & SavedTransaction & { cardId: string };
@@ -36,7 +37,7 @@ export async function loadInsightRows(
   for (let offset = 0; offset < MAX_ROWS; offset += PAGE) {
     let q = supabase
       .from("transactions")
-      .select("id, card_id, posted_on, amount, kind, category_id, merchant_hash, description_ct, description_iv, description_tag")
+      .select("id, card_id, posted_on, amount, kind, category_id, merchant_hash, description_ct, description_iv, description_tag, note_ct, note_iv, note_tag")
       .gte("posted_on", from)
       .lte("posted_on", to)
       .order("posted_on", { ascending: false })
@@ -77,6 +78,7 @@ export async function loadInsightRows(
       categoryId: typeof row.category_id === "string" ? row.category_id : null,
       merchantHash: typeof row.merchant_hash === "string" ? row.merchant_hash : null,
       description,
+      note: readNote(dek, row, userId),
     };
   });
 }

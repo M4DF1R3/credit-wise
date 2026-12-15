@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { decryptText } from "@/lib/crypto";
 import { getDataKey } from "./keys";
+import { readNote } from "./notes";
 import type { SavedTransaction } from "./types";
 
 export type { SavedTransaction } from "./types";
@@ -14,7 +15,7 @@ export async function loadRecentTransactions(
 ): Promise<{ total: number; recent: SavedTransaction[] }> {
   const { data, count, error } = await supabase
     .from("transactions")
-    .select("id, posted_on, amount, kind, category_id, description_ct, description_iv, description_tag", {
+    .select("id, posted_on, amount, kind, category_id, description_ct, description_iv, description_tag, note_ct, note_iv, note_tag", {
       count: "exact",
     })
     .order("posted_on", { ascending: false })
@@ -39,6 +40,7 @@ export async function loadRecentTransactions(
       kind: String(row.kind),
       categoryId: typeof row.category_id === "string" ? row.category_id : null,
       description,
+      note: readNote(dek, row, userId),
     };
   });
   return { total: count ?? recent.length, recent };

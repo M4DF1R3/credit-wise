@@ -111,3 +111,21 @@ export function validateCategoryChange(
   if (!isCategoryId(categoryId)) return { ok: false, error: "Choose one of the categories." };
   return { ok: true, value: { transactionId, categoryId } };
 }
+
+export const MAX_NOTE = 500;
+
+/**
+ * A note the browser asks to save on a transaction. Trimmed, control
+ * characters (other than newlines) removed; "" clears the note.
+ */
+export function validateNoteChange(
+  input: unknown,
+): { ok: true; value: { transactionId: string; note: string } } | { ok: false; error: string } {
+  if (typeof input !== "object" || input === null) return { ok: false, error: "Nothing to save." };
+  const { transactionId, note } = input as Record<string, unknown>;
+  if (typeof transactionId !== "string" || !UUID.test(transactionId)) return { ok: false, error: "Unknown transaction." };
+  if (typeof note !== "string") return { ok: false, error: "Write a note, or leave it empty to remove it." };
+  const clean = note.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, "").trim();
+  if (clean.length > MAX_NOTE) return { ok: false, error: `Notes can be up to ${MAX_NOTE} characters.` };
+  return { ok: true, value: { transactionId, note: clean } };
+}

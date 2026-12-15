@@ -370,3 +370,13 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
   .kpi-note.up, .tag-up { color: #f08a6e; border-color: #f08a6e; }
 }
 .rec-hint { margin: 10px 0 0; }
+
+/* ---------- Transaction notes + uncategorized ---------- */
+
+.field-uncategorized { border: 2px solid #d4a017; background: color-mix(in srgb, #f5c542 12%, var(--card)); }
+.tx-desc { min-width: 14rem; }
+.tx-note { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-toggle { font-size: 0.8rem; margin-top: 2px; }
+.note-form { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; }
+.note-input { width: 100%; resize: vertical; font-size: 0.9rem; }
+.note-actions { display: flex; align-items: center; gap: 12px; }
