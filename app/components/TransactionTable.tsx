@@ -37,12 +37,17 @@ export default function TransactionTable({
 
   function change(row: SavedTransaction, categoryId: string) {
     if (categoryId === row.categoryId) return;
+    const previous = row.categoryId;
+    const revert = () => setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, categoryId: previous } : r)));
     setStatus(null);
     setPendingId(row.id);
+    // Show the new category right away; put the old one back if saving fails.
+    setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, categoryId } : r)));
     startTransition(async () => {
       try {
         const result = await changeCategory({ transactionId: row.id, categoryId });
         if (!result.ok) {
+          revert();
           setStatus({ kind: "error", message: result.error });
           return;
         }
@@ -59,6 +64,7 @@ export default function TransactionTable({
             : `Moved to ${name}.`,
         });
       } catch {
+        revert();
         setStatus({ kind: "error", message: "We couldn't reach the server. Check your connection and try again." });
       } finally {
         setPendingId(null);
@@ -97,6 +103,7 @@ export default function TransactionTable({
                       aria-label={`Category for ${t.description}`}
                       value={t.categoryId ?? ""}
                       disabled={pendingId !== null}
+                      aria-busy={pendingId === t.id}
                       onChange={(e) => change(t, e.target.value)}
                     >
                       {t.categoryId === null && <option value="">Uncategorized</option>}
@@ -109,7 +116,6 @@ export default function TransactionTable({
                   ) : (
                     (KIND_LABEL[t.kind] ?? categoryName(t.categoryId))
                   )}
-                  {pendingId === t.id && <span className="muted"> Saving…</span>}
                 </td>
                 <td className={`num nowrap${t.amount < 0 ? " credit" : ""}`}>{money.format(t.amount)}</td>
               </tr>
