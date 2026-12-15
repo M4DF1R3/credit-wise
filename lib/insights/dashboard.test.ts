@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addMonths, buildDashboard, defaultMonth, findRecurring, isMonth, merchantName, type InsightRow } from "./dashboard";
+import { addMonths, buildDashboard, defaultMonth, findRecurring, isMonth, merchantName, monthsBetween, type InsightRow } from "./dashboard";
 
 function row(date: string, amount: number, description: string, extra: Partial<InsightRow> = {}): InsightRow {
   return { date, amount, description, kind: "purchase", categoryId: null, merchantHash: null, ...extra };
@@ -124,5 +124,13 @@ describe("year-to-date spend", () => {
       row("2026-03-05", 999, "AFTER THE MONTH SHOWN"),
     ];
     expect(buildDashboard(rows, "2026-02", "2026-12-15").ytdSpend).toBe(150);
+  });
+});
+
+describe("monthsBetween", () => {
+  it("lists months newest first, across years", () => {
+    expect(monthsBetween("2025-11", "2026-02")).toEqual(["2026-02", "2026-01", "2025-12", "2025-11"]);
+    expect(monthsBetween("2026-03", "2026-03")).toEqual(["2026-03"]);
+    expect(monthsBetween("2026-04", "2026-03")).toEqual([]);
   });
 });

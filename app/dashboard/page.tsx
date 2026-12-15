@@ -4,11 +4,12 @@ import { requireUser } from "@/lib/auth";
 import { cardLabel } from "@/lib/cards";
 import { loadCards } from "@/lib/cards-server";
 import { categoryName } from "@/lib/categorize/categories";
-import { addMonths, buildDashboard, defaultMonth, isMonth, monthOf } from "@/lib/insights/dashboard";
+import { addMonths, buildDashboard, defaultMonth, isMonth, monthOf, monthsBetween } from "@/lib/insights/dashboard";
 import { createClient } from "@/lib/supabase/server";
-import { latestTransactionDate, loadInsightRows } from "@/lib/transactions/insights";
+import { earliestTransactionDate, latestTransactionDate, loadInsightRows } from "@/lib/transactions/insights";
 import TransactionTable from "@/app/components/TransactionTable";
 import DashboardFilters from "./DashboardFilters";
+import PeriodSelect from "./PeriodSelect";
 import ViewSwitch from "./ViewSwitch";
 import YearView from "./YearView";
 import { monthHref as href, yearHref } from "./links";
@@ -58,10 +59,14 @@ export default async function DashboardPage({
   }
 
   if (params.view === "year") {
-    return <YearView userId={user.id} cards={cards} cardId={cardId} latest={latest} yearParam={params.year} />;
+    const earliest = (await earliestTransactionDate(supabase, cardId)) ?? latest;
+    return (
+      <YearView userId={user.id} cards={cards} cardId={cardId} latest={latest} earliest={earliest} yearParam={params.year} />
+    );
   }
 
   const latestMonth = monthOf(latest);
+  const earliestMonth = monthOf((await earliestTransactionDate(supabase, cardId)) ?? latest);
   const month = isMonth(params.month) && params.month <= latestMonth ? params.month : defaultMonth([{ date: latest }], today);
   const rows = await loadInsightRows(supabase, user.id, month, cardId);
   const d = buildDashboard(rows, month, today);
@@ -69,7 +74,6 @@ export default async function DashboardPage({
   const change = d.spend - d.previousSpend;
   const changePct = d.previousSpend > 0 ? Math.round((change / d.previousSpend) * 100) : null;
   const prevMonth = addMonths(month, -1);
-  const nextMonth = addMonths(month, 1);
 
   const chartMax = Math.max(...d.months.map((m) => m.spend), d.average12, 1);
   const topCategories = d.categories.slice(0, SHOWN_CATEGORIES);
@@ -109,18 +113,16 @@ export default async function DashboardPage({
         </div>
         <div className="dash-controls">
           <ViewSwitch current="month" monthHref={href(month, cardId)} yearHref={yearHref(month.slice(0, 4), cardId)} />
-          <Link className="secondary small" href={href(prevMonth, cardId)}>
-            ‹ {monthShort.format(asDate(prevMonth))}
-          </Link>
-          {nextMonth <= latestMonth ? (
-            <Link className="secondary small" href={href(nextMonth, cardId)}>
-              {monthShort.format(asDate(nextMonth))} ›
-            </Link>
-          ) : (
-            <span className="secondary small disabled" aria-disabled="true">
-              {monthShort.format(asDate(nextMonth))} ›
-            </span>
-          )}
+          <PeriodSelect
+            label="Month"
+            name="month"
+            value={month}
+            options={monthsBetween(month < earliestMonth ? month : earliestMonth, latestMonth).map((m) => ({
+              value: m,
+              label: monthLong.format(asDate(m)),
+            }))}
+            params={cardId ? { card: cardId } : {}}
+          />
           {cards.length > 1 && (
             <DashboardFilters params={{ month }} cardId={cardId} cards={cards.map((c) => ({ id: c.id, label: cardLabel(c) }))} />
           )}
