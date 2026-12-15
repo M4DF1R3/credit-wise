@@ -7,7 +7,9 @@ treat privacy and security as first-class requirements, not polish.
 ## Current status
 
 - Landing page, plus `/upload`: a client-side CSV preview (parsed in the browser,
-  nothing uploaded or saved yet). Parser registry + RBC adapter in `lib/parsers/`.
+  nothing uploaded or saved yet). Parser registry, a generic config-driven adapter
+  (`lib/parsers/generic.ts`) and adapters for RBC, CIBC, TD, Canadian Tire
+  Triangle and MBNA.
 - Sign-in (step 2) and saving (step 4) are not built yet.
 - See "Build order" below for what comes next.
 
@@ -42,7 +44,8 @@ treat privacy and security as first-class requirements, not polish.
 
 ## CSV ingestion
 
-- One **adapter per bank** in `lib/parsers/<bank>.ts` (RBC, TD, BMO, Scotiabank,
+- One **adapter per bank** in `lib/parsers/<bank>.ts`, normally a
+  `defineCsvAdapter({...})` config (see `generic.ts`); headerless exports are supported (RBC, TD, BMO, Scotiabank,
   CIBC, Amex Canada, Tangerine, Desjardins, National Bank, …).
 - Each adapter exports `detect(headers, sampleRows): boolean` and
   `parse(rows): Transaction[]`. A registry picks the adapter by header detection.

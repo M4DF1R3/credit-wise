@@ -1,9 +1,16 @@
 import { readCsv, toRecords } from "./csv";
+import { cibc } from "./cibc";
+import { ctfs } from "./ctfs";
+import { mbna } from "./mbna";
 import { rbc } from "./rbc";
+import { td } from "./td";
 import type { BankAdapter, CsvRecord, SkippedRow, Transaction } from "./types";
 
-/** Every supported bank. Add new adapters here. Order matters only if two could match. */
-export const adapters: readonly BankAdapter[] = [rbc];
+/**
+ * Every supported bank. Add new adapters here. Adapters that look for a header
+ * row go first, so a header is never mistaken for a headerless data row.
+ */
+export const adapters: readonly BankAdapter[] = [rbc, ctfs, mbna, cibc, td];
 
 /** How far into the file to look for the header row, past any junk lines at the top. */
 const HEADER_SEARCH_ROWS = 15;
@@ -55,8 +62,10 @@ export function parseStatement(text: string, list: readonly BankAdapter[] = adap
   }
 
   const { adapter, headerIndex } = found;
-  const headers = parsed[headerIndex].cells;
-  const dataRows = parsed.slice(headerIndex + 1);
+  const dataRows = parsed.slice(adapter.headerless ? headerIndex : headerIndex + 1);
+  const headers = adapter.headerless
+    ? Array.from({ length: dataRows.reduce((n, r) => Math.max(n, r.cells.length), 0) }, (_, i) => String(i))
+    : parsed[headerIndex].cells;
   if (dataRows.length > MAX_ROWS) {
     return { ok: false, error: `This file has more than ${MAX_ROWS.toLocaleString("en-CA")} rows. Try a shorter date range.` };
   }
