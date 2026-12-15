@@ -7,7 +7,7 @@ your money goes. Data is encrypted and never shared.
 
 ```bash
 npm install
-cp .env.example .env.local  # fill in Supabase values
+# create .env.local first: see docs/SETUP.md steps 5–6
 npm run dev
 npm test   # parser unit tests
 ```

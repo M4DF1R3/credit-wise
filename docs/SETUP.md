@@ -57,8 +57,16 @@ and removes the card limit.
 
 ## 5. Run locally
 
+Create `.env.local` in the project root (it's git-ignored) with the two public Supabase values:
+
 ```bash
-cp .env.example .env.local   # then fill in the two NEXT_PUBLIC_SUPABASE_* values
+NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+```
+
+The server-only secrets for step 6 go in the same file. Then:
+
+```bash
 npm install
 npm run dev
 ```
