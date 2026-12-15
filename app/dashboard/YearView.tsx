@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cardLabel, type UserCard } from "@/lib/cards";
 import { categoryName } from "@/lib/categorize/categories";
-import { monthOf } from "@/lib/insights/dashboard";
+import { monthOf, pickPeriod } from "@/lib/insights/dashboard";
 import { buildYear, isYear, yearAsOf, type YearSummary } from "@/lib/insights/year";
 import { createClient } from "@/lib/supabase/server";
 import { loadInsightRowsBetween } from "@/lib/transactions/insights";
@@ -28,7 +28,7 @@ export default async function YearView({
   cards,
   cardId,
   latest,
-  earliest,
+  years,
   yearParam,
 }: {
   userId: string;
@@ -36,42 +36,38 @@ export default async function YearView({
   cardId: string | null;
   /** The user's latest transaction date (on this card, when one is picked). */
   latest: string;
-  /** The user's earliest transaction date, for the year dropdown. */
-  earliest: string;
+  /** Years with transactions (on the chosen card), newest first. */
+  years: readonly string[];
   yearParam: string | undefined;
 }) {
   const latestYear = Number(latest.slice(0, 4));
-  const year = isYear(yearParam) && Number(yearParam) <= latestYear ? Number(yearParam) : latestYear;
+  const year = Number(pickPeriod(isYear(yearParam) ? String(yearParam) : undefined, years) ?? latestYear);
   const asOf = yearAsOf(year, latest);
 
   const supabase = await createClient();
   const rows = await loadInsightRowsBetween(supabase, userId, `${year - 1}-01-01`, asOf, cardId);
   const y = buildYear(rows, year, asOf);
 
-  return <YearReport y={y} latest={latest} earliest={earliest} cards={cards} cardId={cardId} />;
+  return <YearReport y={y} latest={latest} years={years} cards={cards} cardId={cardId} />;
 }
 
 /** The yearly view itself, from numbers already worked out. */
 export function YearReport({
   y,
   latest,
-  earliest,
+  years,
   cards,
   cardId,
 }: {
   y: YearSummary;
   latest: string;
-  earliest: string;
+  years: readonly string[];
   cards: readonly UserCard[];
   cardId: string | null;
 }) {
   const { year, asOf } = y;
   const latestYear = Number(latest.slice(0, 4));
-  const firstYear = Math.min(Number(earliest.slice(0, 4)), year);
-  const yearOptions = Array.from({ length: latestYear - firstYear + 1 }, (_, i) => String(latestYear - i)).map((v) => ({
-    value: v,
-    label: v,
-  }));
+  const yearOptions = (years.includes(String(year)) ? years : [String(year), ...years]).map((v) => ({ value: v, label: v }));
   const selectedCard = cards.find((c) => c.id === cardId);
   const cardNames = new Map(cards.map((c) => [c.id, cardLabel(c)]));
   const isFullYear = asOf.endsWith("-12-31");

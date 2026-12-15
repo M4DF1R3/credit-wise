@@ -11,13 +11,29 @@ export type InsightTransaction = InsightRow & SavedTransaction & { cardId: strin
 const PAGE = 1000; // PostgREST's default max rows per request
 const MAX_ROWS = 20_000;
 
-/** The date of the user's earliest transaction (optionally on one card), or null when they have none. */
-export async function earliestTransactionDate(supabase: SupabaseClient, cardId: string | null): Promise<string | null> {
-  let q = supabase.from("transactions").select("posted_on").order("posted_on", { ascending: true }).limit(1);
-  if (cardId) q = q.eq("card_id", cardId);
-  const { data, error } = await q;
-  if (error) console.error("Loading earliest transaction failed:", error.code, error.message);
-  return data && data.length > 0 ? String(data[0].posted_on) : null;
+/**
+ * Every month ("yyyy-mm") in which the user (or one card) has a transaction,
+ * newest first. Reads only the dates, in pages.
+ */
+export async function transactionMonths(supabase: SupabaseClient, cardId: string | null): Promise<string[]> {
+  const months = new Set<string>();
+  for (let offset = 0; offset < MAX_ROWS * 5; offset += PAGE) {
+    let q = supabase
+      .from("transactions")
+      .select("posted_on")
+      .order("posted_on", { ascending: false })
+      .order("id", { ascending: true })
+      .range(offset, offset + PAGE - 1);
+    if (cardId) q = q.eq("card_id", cardId);
+    const { data, error } = await q;
+    if (error) {
+      console.error("Loading transaction months failed:", error.code, error.message);
+      break;
+    }
+    for (const row of data ?? []) months.add(String(row.posted_on).slice(0, 7));
+    if (!data || data.length < PAGE) break;
+  }
+  return [...months].sort().reverse();
 }
 
 /** The date of the user's latest transaction (optionally on one card), or null when they have none. */
