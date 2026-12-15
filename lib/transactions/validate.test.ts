@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_ROWS, occurrenceIndexes, validateCategoryChange, validateSaveRequest } from "./validate";
+import { MAX_NOTE, MAX_ROWS, occurrenceIndexes, validateCategoryChange, validateNoteChange, validateSaveRequest } from "./validate";
 
 const card = "3f1c2b4a-5d6e-4f70-8a9b-0c1d2e3f4a5b";
 const other = "9a8b7c6d-5e4f-4a3b-9c2d-1e0f9a8b7c6d";
@@ -82,5 +82,27 @@ describe("validateCategoryChange", () => {
     ["missing category", { transactionId: card }],
   ])("refuses %s", (_, input) => {
     expect(validateCategoryChange(input).ok).toBe(false);
+  });
+});
+
+describe("validateNoteChange", () => {
+  const id = "0b7e7a52-5f0e-4a49-9d3a-2a4f2c9f9b11";
+  it("trims and keeps newlines", () => {
+    expect(validateNoteChange({ transactionId: id, note: "  split with Sam\r\nowes $20  " })).toEqual({
+      ok: true,
+      value: { transactionId: id, note: "split with Sam\nowes $20" },
+    });
+  });
+  it("allows an empty note (clears it)", () => {
+    expect(validateNoteChange({ transactionId: id, note: "   " })).toEqual({ ok: true, value: { transactionId: id, note: "" } });
+  });
+  it("strips control characters", () => {
+    const r = validateNoteChange({ transactionId: id, note: "a\u0000b\u0007c" });
+    expect(r.ok && r.value.note).toBe("abc");
+  });
+  it("rejects long notes, bad ids and non-strings", () => {
+    expect(validateNoteChange({ transactionId: id, note: "x".repeat(MAX_NOTE + 1) }).ok).toBe(false);
+    expect(validateNoteChange({ transactionId: "nope", note: "hi" }).ok).toBe(false);
+    expect(validateNoteChange({ transactionId: id, note: 5 }).ok).toBe(false);
   });
 });

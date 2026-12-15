@@ -2,9 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { changeCategory } from "@/app/transactions/actions";
+import { changeCategory, changeNote } from "@/app/transactions/actions";
 import { CATEGORIES, categoryName } from "@/lib/categorize/categories";
 import { canChangeCategory, type SavedTransaction } from "@/lib/transactions/types";
+
+const MAX_NOTE = 500;
 
 const money = new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" });
 const dateFmt = new Intl.DateTimeFormat("en-CA", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -34,6 +36,35 @@ export default function TransactionTable({
   const [status, setStatus] = useState<Status>(null);
   const [, startTransition] = useTransition();
   const router = useRouter();
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [savingNote, setSavingNote] = useState(false);
+
+  function startNote(row: SavedTransaction) {
+    setEditingId(row.id);
+    setDraft(row.note ?? "");
+    setStatus(null);
+  }
+
+  function saveNoteFor(row: SavedTransaction) {
+    setSavingNote(true);
+    startTransition(async () => {
+      try {
+        const result = await changeNote({ transactionId: row.id, note: draft });
+        if (!result.ok) {
+          setStatus({ kind: "error", message: result.error });
+          return;
+        }
+        setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, note: result.note } : r)));
+        setEditingId(null);
+        setStatus({ kind: "ok", message: result.note ? "Note saved. Only you can read it." : "Note removed." });
+      } catch {
+        setStatus({ kind: "error", message: "We couldn't reach the server. Check your connection and try again." });
+      } finally {
+        setSavingNote(false);
+      }
+    });
+  }
 
   function change(row: SavedTransaction, categoryId: string) {
     if (categoryId === row.categoryId) return;
@@ -94,12 +125,60 @@ export default function TransactionTable({
             {rows.map((t) => (
               <tr key={t.id}>
                 <td className="nowrap">{dateFmt.format(new Date(`${t.date}T00:00:00Z`))}</td>
-                <td>{t.description}</td>
+                <td className="tx-desc">
+                  <div>{t.description}</div>
+                  {editingId === t.id ? (
+                    <form
+                      className="note-form"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        saveNoteFor(t);
+                      }}
+                    >
+                      <label className="visually-hidden" htmlFor={`note-${t.id}`}>
+                        Note for {t.description}
+                      </label>
+                      <textarea
+                        id={`note-${t.id}`}
+                        className="field note-input"
+                        rows={2}
+                        maxLength={MAX_NOTE}
+                        value={draft}
+                        autoFocus
+                        placeholder="Add a private note"
+                        onChange={(e) => setDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") setEditingId(null);
+                        }}
+                      />
+                      <div className="note-actions">
+                        <button type="submit" className="secondary small" disabled={savingNote}>
+                          {savingNote ? "Saving…" : "Save note"}
+                        </button>
+                        <button type="button" className="link-button" onClick={() => setEditingId(null)} disabled={savingNote}>
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <>
+                      {t.note && <p className="tx-note">{t.note}</p>}
+                      <button
+                        type="button"
+                        className="link-button note-toggle"
+                        onClick={() => startNote(t)}
+                        aria-label={`${t.note ? "Edit note" : "Add a note"} for ${t.description}`}
+                      >
+                        {t.note ? "Edit note" : "Add note"}
+                      </button>
+                    </>
+                  )}
+                </td>
                 {showCard && <td className="nowrap muted">{t.card ?? ""}</td>}
                 <td className="nowrap">
                   {canChangeCategory(t.kind) ? (
                     <select
-                      className="field field-category"
+                      className={`field field-category${t.categoryId === null ? " field-uncategorized" : ""}`}
                       aria-label={`Category for ${t.description}`}
                       value={t.categoryId ?? ""}
                       disabled={pendingId !== null}

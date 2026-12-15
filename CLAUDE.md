@@ -40,6 +40,9 @@ treat privacy and security as first-class requirements, not polish.
   It upserts the user's `merchant_overrides` row and moves every saved purchase/refund from that
   merchant; future uploads pick the override up as step 1 of the pipeline. Payments, cash back,
   fees and interest keep fixed labels.
+- Notes: each transaction can carry a private note ("Add note" in `TransactionTable`), encrypted with the
+  user's DEK in `note_ct/iv/tag` (migration `0007_transaction_notes.sql`); `changeNote` → `lib/transactions/notes.ts`.
+  Uncategorized pickers get a yellow border.
 - See "Build order" below for what comes next.
 
 ## Stack
