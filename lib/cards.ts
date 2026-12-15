@@ -38,9 +38,6 @@ export type NetworkId = (typeof NETWORKS)[number]["id"];
 export type NewCard = { issuer: IssuerId; network: NetworkId; last4: string };
 export type UserCard = NewCard & { id: string };
 
-/** Most users won't have more; the database enforces the same cap. */
-export const MAX_CARDS = 50;
-
 const issuerName = new Map<string, string>(ISSUERS.map((i) => [i.id, i.name]));
 const networkName = new Map<string, string>(NETWORKS.map((n) => [n.id, n.name]));
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { cardLabel, sortCards, MAX_CARDS, type UserCard } from "@/lib/cards";
+import { cardLabel, sortCards, type UserCard } from "@/lib/cards";
 import CardForm from "@/app/components/CardForm";
 import { addCard, deleteCard, updateCard } from "./actions";
 
@@ -112,20 +112,18 @@ export default function CardsManager({ initialCards }: { initialCards: UserCard[
           />
         </div>
       ) : (
-        cards.length < MAX_CARDS && (
-          <div className="actions">
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => {
-                setError(null);
-                setMode({ kind: "adding" });
-              }}
-            >
-              + Add a card
-            </button>
-          </div>
-        )
+        <div className="actions">
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              setError(null);
+              setMode({ kind: "adding" });
+            }}
+          >
+            + Add a card
+          </button>
+        </div>
       )}
     </section>
   );

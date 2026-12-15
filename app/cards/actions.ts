@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { MAX_CARDS, isCardId, toUserCard, validateNewCard, type UserCard } from "@/lib/cards";
+import { isCardId, toUserCard, validateNewCard, type UserCard } from "@/lib/cards";
 
 export type CardResult = { ok: true; card: UserCard } | { ok: false; error: string };
 export type DeleteResult = { ok: true } | { ok: false; error: string };
@@ -18,10 +18,14 @@ async function signedInClient() {
   return userId ? { supabase, userId } : null;
 }
 
-function saveError(code: string | undefined): string {
-  if (code === "23505") return "You've already added that card.";
-  // 42501: the insert policy refused it, which for a signed-in user means the cap.
-  if (code === "42501") return `You can save up to ${MAX_CARDS} cards.`;
+function saveError(error: { code?: string; message?: string }): string {
+  if (error.code === "23505") return "You've already added that card.";
+  // Logged server-side only, so a setup problem (say, a migration not run yet)
+  // shows up in the logs instead of being hidden behind a vague message.
+  console.error("Saving a card failed:", error.code, error.message);
+  if (error.code === "42501") {
+    return "We couldn't save that card because of a database permission problem. Please try again later.";
+  }
   return GENERIC_ERROR;
 }
 
@@ -33,7 +37,7 @@ function revalidate() {
 /**
  * Save a card (issuer, network, last 4) for the signed-in user. Input is
  * re-validated here: the client is never trusted. RLS keeps the row the
- * user's own and caps the count.
+ * user's own.
  */
 export async function addCard(input: unknown): Promise<CardResult> {
   const checked = validateNewCard(input);
@@ -46,7 +50,7 @@ export async function addCard(input: unknown): Promise<CardResult> {
     .insert({ user_id: session.userId, ...checked.card })
     .select(COLUMNS)
     .single();
-  if (error) return { ok: false, error: saveError(error.code) };
+  if (error) return { ok: false, error: saveError(error) };
 
   const card = toUserCard(data);
   if (!card) return { ok: false, error: GENERIC_ERROR };
@@ -68,7 +72,7 @@ export async function updateCard(id: unknown, input: unknown): Promise<CardResul
     .eq("id", id)
     .select(COLUMNS)
     .maybeSingle();
-  if (error) return { ok: false, error: saveError(error.code) };
+  if (error) return { ok: false, error: saveError(error) };
   if (!data) return { ok: false, error: "That card doesn't exist." };
 
   const card = toUserCard(data);
