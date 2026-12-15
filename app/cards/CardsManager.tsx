@@ -52,7 +52,7 @@ export default function CardsManager({ initialCards }: { initialCards: UserCard[
                   <span className="card-row-label">{cardLabel(card)}</span>
                   {mode.kind === "deleting" && mode.id === card.id ? (
                     <span className="card-row-actions">
-                      <span className="muted">Delete this card?</span>
+                      <span className="muted">Delete this card and all its saved transactions? This can't be undone.</span>
                       <button type="button" className="link-button danger" disabled={pending} onClick={() => remove(card.id)}>
                         {pending ? "Deleting…" : "Delete"}
                       </button>
