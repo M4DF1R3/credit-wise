@@ -21,6 +21,11 @@ describe("ruleCategory", () => {
     ["SAQ 23045", "alcohol"],
     ["HOME DEPOT #7001", "home"],
     ["CINEPLEX #1234", "entertainment"],
+    ["OLD NAVY #4521", "clothes"],
+    ["LULULEMON ATHLETICA TORONTO ON", "clothes"],
+    ["H&M CA0123 VANCOUVER BC", "clothes"],
+    ["WINNERS #212", "clothes"],
+    ["BEST BUY #940", "shopping"],
   ])("%s → %s", (desc, category) => {
     expect(ruleCategory(merchantKey(desc))).toBe(category);
   });
