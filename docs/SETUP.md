@@ -18,6 +18,7 @@ Never paste keys into code or commit them: they go in `.env.local` and Vercel se
 1. Supabase dashboard → **SQL Editor** → **New query**.
 2. Paste all of `supabase/migrations/0001_roles.sql` and click **Run**.
 3. Do the same with `supabase/migrations/0002_cards.sql`, in a new query.
+4. And with `supabase/migrations/0003_cards_edit.sql` (lets users edit their cards).
 
 `0001` creates the `user_roles` table (roles `user` and `admin`) with Row-Level Security,
 and gives every new sign-up the `user` role automatically. `0002` creates the `cards` table

@@ -276,6 +276,11 @@ function Preview({
           Choose a different file
         </button>
       </div>
+      {signedIn && (
+        <p className="fine-print">
+          <Link href="/cards">Manage your cards</Link>
+        </p>
+      )}
       {signedIn && !allChosen && (
         <p className="fine-print">Choose a card above before saving.</p>
       )}

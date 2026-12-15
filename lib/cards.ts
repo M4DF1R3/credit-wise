@@ -52,6 +52,11 @@ export function isNetworkId(value: unknown): value is NetworkId {
   return typeof value === "string" && networkName.has(value);
 }
 
+/** A card row id (Postgres uuid). */
+export function isCardId(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+}
+
 /** Exactly four digits. */
 export function isLast4(value: unknown): value is string {
   return typeof value === "string" && /^[0-9]{4}$/.test(value);

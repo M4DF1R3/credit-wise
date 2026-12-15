@@ -1,8 +1,9 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
-import { ISSUERS, NETWORKS, cardLabel, type IssuerId, type NetworkId, type UserCard } from "@/lib/cards";
-import { addCard } from "./actions";
+import { useId, useState } from "react";
+import { cardLabel, type IssuerId, type UserCard } from "@/lib/cards";
+import { addCard } from "@/app/cards/actions";
+import CardForm from "@/app/components/CardForm";
 
 const ADD_NEW = "__add__";
 
@@ -55,10 +56,11 @@ export default function CardPicker({ cards, value, onChange, onCardAdded, draft,
       </select>
 
       {adding && (
-        <AddCardForm
-          draft={draft}
-          canCancel={cards.length > 0}
-          onCancel={() => setAdding(false)}
+        <CardForm
+          initial={{ issuer: draft.issuer, network: draft.issuer === "amex" ? "amex" : "", last4: draft.last4 }}
+          submitLabel="Save card"
+          onSubmit={addCard}
+          onCancel={cards.length > 0 ? () => setAdding(false) : undefined}
           onSaved={(card) => {
             onCardAdded(card);
             onChange(card.id);
@@ -66,115 +68,6 @@ export default function CardPicker({ cards, value, onChange, onCardAdded, draft,
           }}
         />
       )}
-    </div>
-  );
-}
-
-function AddCardForm({
-  draft,
-  canCancel,
-  onCancel,
-  onSaved,
-}: {
-  draft: Props["draft"];
-  canCancel: boolean;
-  onCancel(): void;
-  onSaved(card: UserCard): void;
-}) {
-  const ids = { issuer: useId(), network: useId(), last4: useId() };
-  const [issuer, setIssuer] = useState<IssuerId | "">(draft.issuer);
-  const [network, setNetwork] = useState<NetworkId | "">(draft.issuer === "amex" ? "amex" : "");
-  const [last4, setLast4] = useState(draft.last4);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
-
-  function save() {
-    setError(null);
-    startTransition(async () => {
-      const result = await addCard({ issuer, network, last4 });
-      if (result.ok) onSaved(result.card);
-      else setError(result.error);
-    });
-  }
-
-  return (
-    // Not a <form>: the picker can sit inside other forms later. Enter in the
-    // last-4 box saves.
-    <div className="add-card" role="group" aria-label="Add a new card">
-      <div className="add-card-fields">
-        <label htmlFor={ids.issuer}>
-          <span className="summary-label">Bank</span>
-          <select
-            id={ids.issuer}
-            className="field"
-            value={issuer}
-            onChange={(e) => {
-              const next = e.target.value as IssuerId | "";
-              setIssuer(next);
-              if (next === "amex") setNetwork("amex");
-            }}
-          >
-            <option value="">Choose…</option>
-            {ISSUERS.map((i) => (
-              <option key={i.id} value={i.id}>
-                {i.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label htmlFor={ids.network}>
-          <span className="summary-label">Card type</span>
-          <select
-            id={ids.network}
-            className="field"
-            value={network}
-            onChange={(e) => setNetwork(e.target.value as NetworkId | "")}
-          >
-            <option value="">Choose…</option>
-            {NETWORKS.map((n) => (
-              <option key={n.id} value={n.id}>
-                {n.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label htmlFor={ids.last4}>
-          <span className="summary-label">Last 4 digits</span>
-          <input
-            id={ids.last4}
-            className="field field-last4"
-            inputMode="numeric"
-            autoComplete="off"
-            maxLength={4}
-            placeholder="1234"
-            value={last4}
-            // Digits only, and never more than 4: a full card number can't be typed or pasted in.
-            onChange={(e) => setLast4(e.target.value.replace(/\D/g, "").slice(0, 4))}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                save();
-              }
-            }}
-          />
-        </label>
-      </div>
-      <div className="add-card-actions">
-        <button type="button" className="secondary small" onClick={save} disabled={pending}>
-          {pending ? "Saving…" : "Save card"}
-        </button>
-        {canCancel && (
-          <button type="button" className="link-button" onClick={onCancel} disabled={pending}>
-            Cancel
-          </button>
-        )}
-      </div>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      <p className="fine-print">We only keep the bank, the card type and the last 4 digits. Never your full card number.</p>
     </div>
   );
 }
