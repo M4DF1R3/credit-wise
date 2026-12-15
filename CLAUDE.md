@@ -35,6 +35,11 @@ treat privacy and security as first-class requirements, not polish.
   `lib/transactions/insights.ts`. "Spend" = purchases + fees + interest − refunds; payments and cash
   back are excluded. Recurring charges = merchants in the Subscriptions category charged in the
   last 45 days (add/remove one by changing a transaction's category). Charts are server-rendered CSS bars (no chart library, no client JS).
+- Yearly view: `/dashboard?view=year&year=yyyy&card=<id>` (Month | Year switch in `app/dashboard/ViewSwitch.tsx`,
+  URLs in `app/dashboard/links.ts`). `YearView.tsx` loads Jan 1 of the year before through `asOf` and renders
+  `YearReport`: KPI tiles, 2026-vs-2025 monthly bars, category table with change, by card, how the total adds up,
+  top merchants. Numbers from `lib/insights/year.ts` (pure, tested). A year still in progress is counted to its
+  latest transaction and compared with last year over the same dates.
 - Changing a category: the picker in `app/components/TransactionTable.tsx` (dashboard and the upload
   result) calls `changeCategory` (`app/transactions/actions.ts` → `lib/transactions/recategorize.ts`).
   It upserts the user's `merchant_overrides` row and moves every saved purchase/refund from that

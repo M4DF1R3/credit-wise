@@ -9,6 +9,9 @@ import { createClient } from "@/lib/supabase/server";
 import { latestTransactionDate, loadInsightRows } from "@/lib/transactions/insights";
 import TransactionTable from "@/app/components/TransactionTable";
 import DashboardFilters from "./DashboardFilters";
+import ViewSwitch from "./ViewSwitch";
+import YearView from "./YearView";
+import { monthHref as href, yearHref } from "./links";
 
 export const metadata: Metadata = { title: "Dashboard — Credit Wise" };
 
@@ -23,16 +26,10 @@ const kShort = (n: number) => (n >= 1000 ? `$${(n / 1000).toFixed(1)}k` : `$${Ma
 const SHOWN_CATEGORIES = 6;
 const MAX_TABLE_ROWS = 100;
 
-function href(month: string, cardId: string | null): string {
-  const p = new URLSearchParams({ month });
-  if (cardId) p.set("card", cardId);
-  return `/dashboard?${p}`;
-}
-
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ month?: string; card?: string }>;
+  searchParams: Promise<{ month?: string; card?: string; view?: string; year?: string }>;
 }) {
   const user = await requireUser();
   const params = await searchParams;
@@ -58,6 +55,10 @@ export default async function DashboardPage({
         </section>
       </main>
     );
+  }
+
+  if (params.view === "year") {
+    return <YearView userId={user.id} cards={cards} cardId={cardId} latest={latest} yearParam={params.year} />;
   }
 
   const latestMonth = monthOf(latest);
@@ -107,6 +108,7 @@ export default async function DashboardPage({
           <h1>{monthLong.format(asDate(month))}</h1>
         </div>
         <div className="dash-controls">
+          <ViewSwitch current="month" monthHref={href(month, cardId)} yearHref={yearHref(month.slice(0, 4), cardId)} />
           <Link className="secondary small" href={href(prevMonth, cardId)}>
             ‹ {monthShort.format(asDate(prevMonth))}
           </Link>
@@ -120,7 +122,7 @@ export default async function DashboardPage({
             </span>
           )}
           {cards.length > 1 && (
-            <DashboardFilters month={month} cardId={cardId} cards={cards.map((c) => ({ id: c.id, label: cardLabel(c) }))} />
+            <DashboardFilters params={{ month }} cardId={cardId} cards={cards.map((c) => ({ id: c.id, label: cardLabel(c) }))} />
           )}
         </div>
       </div>
@@ -154,6 +156,8 @@ export default async function DashboardPage({
             {month.endsWith("-01")
               ? `January ${month.slice(0, 4)}`
               : `Jan–${monthShort.format(asDate(month))} ${month.slice(0, 4)}`}
+            {" · "}
+            <Link href={yearHref(month.slice(0, 4), cardId)}>See the year</Link>
           </p>
         </div>
       </div>
