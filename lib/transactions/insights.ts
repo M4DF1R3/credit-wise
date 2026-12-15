@@ -5,7 +5,7 @@ import { addMonths, daysInMonth, type InsightRow } from "@/lib/insights/dashboar
 import { getDataKey } from "./keys";
 import type { SavedTransaction } from "./types";
 
-export type InsightTransaction = InsightRow & SavedTransaction;
+export type InsightTransaction = InsightRow & SavedTransaction & { cardId: string };
 
 const PAGE = 1000; // PostgREST's default max rows per request
 const MAX_ROWS = 20_000;
@@ -36,7 +36,7 @@ export async function loadInsightRows(
   for (let offset = 0; offset < MAX_ROWS; offset += PAGE) {
     let q = supabase
       .from("transactions")
-      .select("id, posted_on, amount, kind, category_id, merchant_hash, description_ct, description_iv, description_tag")
+      .select("id, card_id, posted_on, amount, kind, category_id, merchant_hash, description_ct, description_iv, description_tag")
       .gte("posted_on", from)
       .lte("posted_on", to)
       .order("posted_on", { ascending: false })
@@ -70,6 +70,7 @@ export async function loadInsightRows(
     }
     return {
       id: String(row.id),
+      cardId: String(row.card_id),
       date: String(row.posted_on),
       amount: Number(row.amount),
       kind: String(row.kind),

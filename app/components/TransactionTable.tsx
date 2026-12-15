@@ -21,7 +21,14 @@ type Status = { kind: "ok" | "error"; message: string } | null;
  * A change applies to every transaction from the same merchant, now and in
  * future uploads.
  */
-export default function TransactionTable({ transactions }: { transactions: readonly SavedTransaction[] }) {
+export default function TransactionTable({
+  transactions,
+  showCard = false,
+}: {
+  transactions: readonly SavedTransaction[];
+  /** Add a Card column (the dashboard's All cards view). */
+  showCard?: boolean;
+}) {
   const [rows, setRows] = useState(transactions);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>(null);
@@ -70,6 +77,7 @@ export default function TransactionTable({ transactions }: { transactions: reado
             <tr>
               <th scope="col">Date</th>
               <th scope="col">Description</th>
+              {showCard && <th scope="col">Card</th>}
               <th scope="col">Category</th>
               <th scope="col" className="num">
                 Amount
@@ -81,6 +89,7 @@ export default function TransactionTable({ transactions }: { transactions: reado
               <tr key={t.id}>
                 <td className="nowrap">{dateFmt.format(new Date(`${t.date}T00:00:00Z`))}</td>
                 <td>{t.description}</td>
+                {showCard && <td className="nowrap muted">{t.card ?? ""}</td>}
                 <td className="nowrap">
                   {canChangeCategory(t.kind) ? (
                     <select

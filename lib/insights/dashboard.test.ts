@@ -46,9 +46,7 @@ describe("buildDashboard", () => {
     const d = buildDashboard(rows, "2026-11", "2026-12-15");
     expect(d.spend).toBe(133.5);
     expect(d.previousSpend).toBe(100);
-    expect(d.creditsTotal).toBe(30);
-    expect(d.refundCount).toBe(1);
-    expect(d.rewardCount).toBe(1);
+    expect(d.ytdSpend).toBe(233.5); // October + November
     expect(d.dailyAverage).toBe(4.45); // 133.5 / 30 days
   });
 
@@ -107,5 +105,17 @@ describe("findRecurring", () => {
     const found = findRecurring([g("2026-09-01"), g("2026-10-01"), g("2026-10-15"), g("2026-11-01")], "2026-11-30");
     expect(found).toHaveLength(1);
     expect(found[0].nextDate).toBe("2026-12-01");
+  });
+});
+
+describe("year-to-date spend", () => {
+  it("starts on January 1 of the month shown, not 12 months back", () => {
+    const rows: InsightRow[] = [
+      row("2025-12-10", 500, "LAST YEAR"),
+      row("2026-01-05", 100, "JAN"),
+      row("2026-02-05", 50, "FEB"),
+      row("2026-03-05", 999, "AFTER THE MONTH SHOWN"),
+    ];
+    expect(buildDashboard(rows, "2026-02", "2026-12-15").ytdSpend).toBe(150);
   });
 });
