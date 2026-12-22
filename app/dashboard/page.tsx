@@ -11,6 +11,7 @@ import BankCard from "@/app/components/BankCard";
 import { Icon, transactionIcon } from "@/app/components/Icon";
 import TransactionTable from "@/app/components/TransactionTable";
 import WelcomeBanner from "@/app/components/WelcomeBanner";
+import CardCarousel from "./CardCarousel";
 import DashboardFilters from "./DashboardFilters";
 import PeriodSelect from "./PeriodSelect";
 import SpendChart from "./SpendChart";
@@ -329,7 +330,7 @@ export default async function DashboardPage({
   );
 }
 
-/** The user's cards, side by side (scrolls when there are several), with what each one was charged this month. */
+/** The user's cards, one at a time, with what each one was charged this month. */
 function CardStrip({
   cards,
   holder,
@@ -344,29 +345,34 @@ function CardStrip({
   filtered: boolean;
 }) {
   return (
-    <ul className="card-strip">
-      {cards.map((c) => (
-        <li key={c.id}>
-          <BankCard
-            card={c}
-            holder={holder}
-            figure={{ label: `Spent in ${monthShort.format(asDate(month))}`, value: money.format(spend.get(c.id) ?? 0) }}
-          />
-          <div className="card-buttons">
-            <Link href="/upload" className="cta small">
-              <Icon name="upload" size={15} /> Upload
-            </Link>
-            {filtered ? (
-              <Link href={href(month, null)} className="secondary small">All cards</Link>
-            ) : (
-              <Link href={href(month, c.id)} className="secondary small" aria-label={`Show only ${cardLabel(c)}`}>
-                Only this
+    <CardCarousel
+      key={cards.map((c) => c.id).join()}
+      items={cards.map((c) => ({
+        id: c.id,
+        label: cardLabel(c),
+        content: (
+          <>
+            <BankCard
+              card={c}
+              holder={holder}
+              figure={{ label: `Spent in ${monthShort.format(asDate(month))}`, value: money.format(spend.get(c.id) ?? 0) }}
+            />
+            <div className="card-buttons">
+              <Link href="/upload" className="cta small">
+                <Icon name="upload" size={15} /> Upload
               </Link>
-            )}
-            <Link href="/cards" className="secondary small">Manage</Link>
-          </div>
-        </li>
-      ))}
-    </ul>
+              {filtered ? (
+                <Link href={href(month, null)} className="secondary small">All cards</Link>
+              ) : (
+                <Link href={href(month, c.id)} className="secondary small" aria-label={`Show only ${cardLabel(c)}`}>
+                  Only this
+                </Link>
+              )}
+              <Link href="/cards" className="secondary small">Manage</Link>
+            </div>
+          </>
+        ),
+      }))}
+    />
   );
 }

@@ -7,7 +7,8 @@ treat privacy and security as first-class requirements, not polish.
 ## Current status
 
 - Landing page, Google sign-in (Supabase Auth), protected `/dashboard`, admin-only `/admin`.
-- Look: one dark purple theme (no light mode), tokens at the top of `app/globals.css`, plain CSS. Inter via `next/font`,
+- Look: purple theme, light and dark, tokens at the top of `app/globals.css` as `light-dark(light, dark)`, plain CSS. Use a token
+  or `light-dark()` for every new colour. Follows the device until the visitor picks with `ThemeToggle.tsx` (`theme` cookie, `lib/theme.ts`). Inter via `next/font`,
   inline icons in `app/components/Icon.tsx` (no icon library). Cards are drawn by `app/components/BankCard.tsx`.
 - Page frame for every page in the root layout (`app/components/AppNav.tsx`, trail logic in `lib/breadcrumbs.ts`):
   signed in, a sidebar (a drawer below 960px) and a top bar; signed out, a plain header. Pages should not render their own header.
