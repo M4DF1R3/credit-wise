@@ -17,7 +17,7 @@ Never paste keys into code or commit them: they go in `.env.local` and Vercel se
 
 1. Supabase dashboard → **SQL Editor** → **New query**.
 2. Paste all of `supabase/migrations/0001_roles.sql` and click **Run**.
-3. Do the same with each later file in `supabase/migrations/`, in order (`0002_…` through `0008_…`),
+3. Do the same with each later file in `supabase/migrations/`, in order (`0002_…` through `0009_…`),
    each in a new query. `0003_cards_edit.sql` lets users edit their cards.
 
 `0001` creates the `user_roles` table (roles `user` and `admin`) with Row-Level Security,
@@ -30,6 +30,7 @@ per-user category overrides, and the shared merchant → category cache (server-
 `0006_grants_no_card_cap.sql` grants the app's database roles access to these tables (new Supabase
 projects no longer do this automatically, so without it every query fails with "permission denied")
 and removes the card limit. `0007_transaction_notes.sql` adds an encrypted private note to each transaction. `0008_clothes_category.sql` adds the Clothes category.
+`0009_net_worth.sql` creates the accounts, balances and bank transactions behind the Net worth page.
 
 **Adding a table later?** Supabase won't expose it to the app on its own: add a `grant` for
 `authenticated` (matching its policies) in the same migration.

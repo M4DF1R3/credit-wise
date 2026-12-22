@@ -15,10 +15,11 @@ export default function StatTile({
   icon: IconName;
   label: string;
   value: string;
-  /** Spend against another period. Spending more shows in pink, less in green. */
-  change?: { direction: "up" | "down"; text: string };
+  /** Against another period. Up shows in pink and down in green, as for spending, unless `upIsGood`. */
+  change?: { direction: "up" | "down"; text: string; upIsGood?: boolean };
   children: React.ReactNode;
 }) {
+  const good = change && (change.direction === "up") === Boolean(change.upIsGood);
   return (
     <div className={`kpi tint-${tone}`}>
       <p className="kpi-label">
@@ -30,7 +31,7 @@ export default function StatTile({
       <p className="kpi-value">{value}</p>
       <p className="kpi-note">
         {change && (
-          <span className={`chip chip-${change.direction}`}>
+          <span className={`chip ${good ? "chip-down" : "chip-up"}`}>
             <Icon name={change.direction} size={12} /> {change.text}
           </span>
         )}

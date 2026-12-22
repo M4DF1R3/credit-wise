@@ -1,0 +1,3 @@
+"date","transaction","description","amount","balance","currency"
+"2026-02-01","INT","Interest earned","2.50","1002.50","CAD"
+"2026-02-10","SPEND","Fake Grocer","-32.50","970.00","CAD"

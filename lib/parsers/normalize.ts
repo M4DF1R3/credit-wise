@@ -4,12 +4,13 @@ export type DateOrder = "MDY" | "DMY" | "YMD";
 
 /**
  * Parse a date in a known field order into ISO yyyy-mm-dd. Accepts "/", "-",
- * "." or space separators and 2- or 4-digit years. Returns null when the
- * value isn't a real calendar date. The order must be explicit because
- * 03/04/2024 is ambiguous and banks disagree.
+ * "." or space separators and 2- or 4-digit years, and ignores a time after the
+ * date. Returns null when the value isn't a real calendar date. The order must
+ * be explicit because 03/04/2024 is ambiguous and banks disagree.
  */
 export function parseDate(value: string, order: DateOrder): string | null {
-  const parts = value.trim().split(/[\/\-. ]+/);
+  const day = value.trim().replace(/[T ]\d{1,2}:\d{2}.*$/, "");
+  const parts = day.split(/[\/\-. ]+/);
   if (parts.length !== 3 || parts.some((p) => !/^\d+$/.test(p))) return null;
 
   const nums = parts.map(Number);

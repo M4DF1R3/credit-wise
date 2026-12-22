@@ -31,13 +31,18 @@ export type CsvAdapterSpec = {
   id: string;
   name: string;
   layout: Layout;
-  date: Column;
+  /** One column, or several tried in order until one is non-empty. */
+  date: Column | Column[];
   dateOrder: DateOrder;
   /** One column, or several tried in order until one is non-empty. */
   description: Column | Column[];
   amount: AmountSpec;
   /** Column holding a (masked) card number; its last 4 digits become cardLast4. */
   card?: Column;
+  /** Column holding the running balance after each row (bank account exports). */
+  balance?: Column;
+  /** Column that tells accounts apart when one file can hold several (bank account exports). */
+  account?: Column;
   /** Return a reason to skip the row (e.g. a chequing row in a mixed export), or null to keep it. */
   skipRow?: (get: CellGetter) => string | null;
   /** Final say on the normalized amount (positive = spend), e.g. to fix sign by a "type" column. */
@@ -77,6 +82,7 @@ const HEADERLESS_SAMPLE_MATCH = 0.5;
 export function defineCsvAdapter(spec: CsvAdapterSpec): BankAdapter {
   const { layout } = spec;
   const descriptionCols = Array.isArray(spec.description) ? spec.description : [spec.description];
+  const dateCols = Array.isArray(spec.date) ? spec.date : [spec.date];
 
   return {
     id: spec.id,
@@ -109,7 +115,7 @@ export function defineCsvAdapter(spec: CsvAdapterSpec): BankAdapter {
           continue;
         }
 
-        const date = parseDate(get(spec.date), spec.dateOrder);
+        const date = parseDate(dateCols.map(get).find((v) => v.trim() !== "") ?? "", spec.dateOrder);
         if (!date) {
           ctx?.skip(row, "Unreadable date");
           continue;
@@ -125,7 +131,7 @@ export function defineCsvAdapter(spec: CsvAdapterSpec): BankAdapter {
 
         let description = "";
         for (const col of descriptionCols) {
-          description = cleanDescription(get(col));
+          description = cleanDescription(get(col)).replace(/^-+$/, ""); // a lone dash means empty
           if (description) break;
         }
         if (!description) {
@@ -136,6 +142,10 @@ export function defineCsvAdapter(spec: CsvAdapterSpec): BankAdapter {
         const tx: Transaction = { date, amount, description, bank: spec.name };
         const card = spec.card !== undefined ? last4(get(spec.card)) : undefined;
         if (card) tx.cardLast4 = card;
+        const balance = spec.balance !== undefined ? parseAmount(get(spec.balance)) : null;
+        if (balance !== null) tx.balance = balance;
+        const account = spec.account !== undefined ? get(spec.account).trim() : "";
+        if (account) tx.account = account;
         out.push(tx);
       }
       return out;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { niceTicks, smoothPath } from "./curve";
+import { niceTicks, smoothPath, rangeTicks } from "./curve";
 
 describe("niceTicks", () => {
   it("covers the maximum in clean steps from zero", () => {
@@ -39,5 +39,22 @@ describe("smoothPath", () => {
     const all = [...path.matchAll(/-?[\d.]+,(-?[\d.]+)/g)].map((m) => Number(m[1]));
     expect(Math.min(...all)).toBeGreaterThanOrEqual(0);
     expect(Math.max(...all)).toBeLessThanOrEqual(100);
+  });
+});
+
+describe("rangeTicks", () => {
+  it("fits the range instead of starting at zero", () => {
+    expect(rangeTicks(50_120, 51_480)).toEqual([50_000, 50_500, 51_000, 51_500]);
+  });
+
+  it("covers negative values and gives a flat line some room", () => {
+    const negative = rangeTicks(-900, 400);
+    expect(negative[0]).toBeLessThanOrEqual(-900);
+    expect(negative).toContain(0);
+    for (const flat of [0, 5000, -5000]) {
+      const ticks = rangeTicks(flat, flat);
+      expect(ticks[0]).toBeLessThan(flat);
+      expect(ticks[ticks.length - 1]).toBeGreaterThan(flat);
+    }
   });
 });

@@ -56,6 +56,16 @@ treat privacy and security as first-class requirements, not polish.
 - Categories: `lib/categorize/categories.ts` + rows in `public.categories` (new ones need a migration first, e.g. `0008_clothes_category.sql` for Clothes; FK on `transactions.category_id`).
 - Deleting a transaction: "Delete" → inline "Delete? Yes / No" in `TransactionTable` (dashboard and upload result)
   calls `deleteTransaction` (RLS own rows). Re-uploading a statement that contains it brings it back (dedup hash is gone).
+- Net worth: `/net-worth` (tiles, chart, accounts) and `/net-worth/[id]` (update balance, upload a CSV, edit, delete), plus a one-line
+  link on the dashboard (`NetWorthStrip.tsx`, hidden without accounts). Migration `0009_net_worth.sql`: `accounts`, `account_balances`,
+  `account_transactions`; names, balances and descriptions are encrypted. An account's value = its latest saved balance (which counts its own
+  day) + the transactions after it (`lib/networth/compute.ts`, pure, tested; reads/writes in `store.ts`). Tracking starts at the first balance.
+  - Credit card debt is deliberately **not** counted: a card bill lowers net worth when the payment leaves the bank account.
+  - Only chequing and savings take CSVs. Investments are one typed value each until the stock portfolio viewer exists. CAD only.
+  - Bank account adapters are in `lib/parsers/accounts/` with their own registry, because TD uses one layout for cards and chequing. They
+    reuse `defineCsvAdapter` (positive = money out); `parseAccountStatement` flips it, so `account_transactions.amount` is positive = money **in**.
+    The Wealthsimple adapters were written without a real export to check against.
+  - If any account can't be read, show an error, never a partial total.
 - See "Build order" below for what comes next.
 
 ## Stack
@@ -74,7 +84,7 @@ treat privacy and security as first-class requirements, not polish.
 
 - Supabase clients: `lib/supabase/client.ts` (browser), `lib/supabase/server.ts` (server-only),
   `lib/supabase/proxy.ts` + root `proxy.ts` (Next 16's middleware) refresh the session and
-  redirect signed-out users away from `/dashboard`, `/cards` and `/admin`.
+  redirect signed-out users away from `/dashboard`, `/cards`, `/net-worth` and `/admin`.
 - Always identify users with `supabase.auth.getClaims()` (verified), never `getSession()` on the server.
 - Roles live in `public.user_roles` (`user` | `admin`, see `supabase/migrations/`). New users get
   `user` via trigger. Roles change only via SQL editor / service role — no write policies.
