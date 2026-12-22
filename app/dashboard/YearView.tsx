@@ -168,12 +168,12 @@ export function YearReport({
                 <Icon name="trend" /> Financial overview
               </h2>
               <span className="muted legend">
-                <span><i className="dot slice-0" aria-hidden="true" />{year}</span>
+                <span><i className="legend-dot slice-0" aria-hidden="true" />{year}</span>
                 {y.hasPrevious && (
                   <span><i className="dash-key" aria-hidden="true" />{year - 1}</span>
                 )}
                 {y.months.some((m) => m.partial) && (
-                  <span><i className="dot dot-partial" aria-hidden="true" />{monthLong.format(asDate(monthOf(asOf)))} so far</span>
+                  <span><i className="legend-dot legend-dot-partial" aria-hidden="true" />{monthLong.format(asDate(monthOf(asOf)))} so far</span>
                 )}
               </span>
             </div>

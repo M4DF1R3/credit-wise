@@ -338,8 +338,9 @@ a { color: inherit; }
 
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
 .legend > span { display: inline-flex; align-items: center; gap: 7px; }
-.dot { flex: none; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--slice); }
-.dot-partial { background: var(--card); border: 2px solid var(--s0); }
+/* Not just "dot": a .dot rule added to the page from outside, e.g. by a browser extension, would override ours. */
+.legend-dot { flex: none; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--slice); }
+.legend-dot-partial { background: var(--card); border: 2px solid var(--s0); }
 .dash-key { width: 18px; border-top: 2px dashed var(--cyan); }
 .slice-0 { --slice: var(--s0); }
 .slice-1 { --slice: var(--s1); }

@@ -177,7 +177,7 @@ export default async function DashboardPage({
               <Icon name="trend" /> Financial overview
             </h2>
             <span className="muted legend">
-              <span><i className="dot slice-0" aria-hidden="true" />Monthly spend</span>
+              <span><i className="legend-dot slice-0" aria-hidden="true" />Monthly spend</span>
               {d.average12 > 0 && (
                 <span><i className="dash-key" aria-hidden="true" />12-month average {wholeMoney.format(d.average12)}</span>
               )}
