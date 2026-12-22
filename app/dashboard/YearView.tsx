@@ -3,11 +3,14 @@ import { cardLabel, type UserCard } from "@/lib/cards";
 import { categoryName } from "@/lib/categorize/categories";
 import { monthOf, pickPeriod } from "@/lib/insights/dashboard";
 import { buildYear, isYear, yearAsOf, type YearSummary } from "@/lib/insights/year";
+import type { Periods } from "@/lib/insights/periods";
 import { createClient } from "@/lib/supabase/server";
 import { loadInsightRowsBetween } from "@/lib/transactions/insights";
 import WelcomeBanner from "@/app/components/WelcomeBanner";
 import { Icon } from "@/app/components/Icon";
+import CardViews from "./CardViews";
 import DashboardFilters from "./DashboardFilters";
+import NoTransactions from "./NoTransactions";
 import PeriodSelect from "./PeriodSelect";
 import SpendChart from "./SpendChart";
 import StatTile from "./StatTile";
@@ -26,32 +29,64 @@ const signed = (n: number) => `${n >= 0 ? "+" : "−"}${wholeMoney.format(Math.a
 const pct = (change: number, base: number) => (base > 0 ? ` (${Math.round((Math.abs(change) / base) * 100)}%)` : "");
 const changeClass = (n: number) => (n > 0 ? " up" : n < 0 ? " down" : "");
 
+/**
+ * The yearly view for every card, built from one load so switching cards needs
+ * no request. Each opens on the year shown now, or its own nearest year with
+ * transactions.
+ */
 export default async function YearView({
   userId,
   cards,
-  cardId,
-  latest,
-  years,
+  selected,
+  periods,
   yearParam,
 }: {
   userId: string;
   cards: readonly UserCard[];
-  cardId: string | null;
-  /** The user's latest transaction date (on this card, when one is picked). */
-  latest: string;
-  /** Years with transactions (on the chosen card), newest first. */
-  years: readonly string[];
+  selected: string | null;
+  /** When each card (null: all cards) has transactions. */
+  periods: (cardId: string | null) => Periods;
   yearParam: string | undefined;
 }) {
-  const latestYear = Number(latest.slice(0, 4));
-  const year = Number(pickPeriod(isYear(yearParam) ? String(yearParam) : undefined, years) ?? latestYear);
-  const asOf = yearAsOf(year, latest);
+  const yearsOf = (cardId: string | null) => [...new Set(periods(cardId).months.map((m) => m.slice(0, 4)))];
+  const requested = isYear(yearParam) ? String(yearParam) : undefined;
+  const shown = pickPeriod(requested, yearsOf(selected)) ?? requested;
+  const targets = [null, ...cards.map((c) => c.id)].map((cardId) => {
+    const years = yearsOf(cardId);
+    const { latest } = periods(cardId);
+    const year = pickPeriod(shown, years);
+    return { cardId, years, latest, period: latest && year ? { year: Number(year), asOf: yearAsOf(Number(year), latest) } : null };
+  });
+  const loaded = targets.flatMap((t) => t.period ?? []);
+  const firstYear = Math.min(...loaded.map((p) => p.year));
+  const lastDay = loaded.reduce((max, p) => (p.asOf > max ? p.asOf : max), "");
 
   const supabase = await createClient();
-  const rows = await loadInsightRowsBetween(supabase, userId, `${year - 1}-01-01`, asOf, cardId);
-  const y = buildYear(rows, year, asOf);
+  const rows = await loadInsightRowsBetween(supabase, userId, `${firstYear - 1}-01-01`, lastDay);
+  const hrefFor = (cardId: string | null) =>
+    yearHref(targets.find((t) => t.cardId === cardId)?.period?.year ?? shown ?? lastDay.slice(0, 4), cardId);
 
-  return <YearReport y={y} latest={latest} years={years} cards={cards} cardId={cardId} />;
+  return (
+    <CardViews
+      selected={selected}
+      views={targets.map(({ cardId, years, latest, period }) => ({
+        cardId,
+        href: hrefFor(cardId),
+        content:
+          latest && period ? (
+            <YearReport
+              y={buildYear(cardId ? rows.filter((r) => r.cardId === cardId) : rows, period.year, period.asOf)}
+              latest={latest}
+              years={years}
+              cards={cards}
+              cardId={cardId}
+            />
+          ) : (
+            <NoTransactions allCardsHref={hrefFor(null)} />
+          ),
+      }))}
+    />
+  );
 }
 
 /** The yearly view itself, from numbers already worked out. */

@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { encryptText, dedupHash, getMasterKey, merchantHash } from "@/lib/crypto";
-import { isCategoryId, type CategoryId } from "@/lib/categorize/categories";
+import { isCategoryId, savedCategory, type CategoryId } from "@/lib/categorize/categories";
 import { categorizeWithClaude, claudeConfigured } from "@/lib/categorize/claude";
 import {
   dedupDescription,
@@ -53,7 +53,8 @@ async function lookup(
     const { data, error } = await client.from(table).select("merchant_hash, category_id").in("merchant_hash", part);
     if (error) throw new Error(`Couldn't read ${table}`);
     for (const row of data ?? []) {
-      if (typeof row.merchant_hash === "string" && isCategoryId(row.category_id)) out.set(row.merchant_hash, row.category_id);
+      const category = savedCategory(row.category_id);
+      if (typeof row.merchant_hash === "string" && isCategoryId(category)) out.set(row.merchant_hash, category);
     }
   }
   return out;

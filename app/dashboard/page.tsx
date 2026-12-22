@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { requireUser } from "@/lib/auth";
+import { requireUser, type CurrentUser } from "@/lib/auth";
 import { cardLabel, type UserCard } from "@/lib/cards";
 import { loadCards } from "@/lib/cards-server";
 import { categoryName } from "@/lib/categorize/categories";
-import { addMonths, buildDashboard, isMonth, isSpend, merchantName, monthOf, pickPeriod } from "@/lib/insights/dashboard";
+import { addMonths, buildDashboard, daysInMonth, isMonth, isSpend, merchantName, monthOf, pickPeriod } from "@/lib/insights/dashboard";
 import { createClient } from "@/lib/supabase/server";
-import { latestTransactionDate, loadInsightRows, transactionMonths } from "@/lib/transactions/insights";
+import { loadInsightRowsBetween, loadPeriods, type InsightTransaction } from "@/lib/transactions/insights";
 import BankCard from "@/app/components/BankCard";
 import { Icon, transactionIcon } from "@/app/components/Icon";
 import TransactionTable from "@/app/components/TransactionTable";
 import WelcomeBanner from "@/app/components/WelcomeBanner";
 import CardCarousel from "./CardCarousel";
+import CardViews, { CardLink } from "./CardViews";
 import DashboardFilters from "./DashboardFilters";
+import NoTransactions from "./NoTransactions";
 import PeriodSelect from "./PeriodSelect";
 import SpendChart from "./SpendChart";
 import SpendingBreakdown from "./SpendingBreakdown";
@@ -42,43 +44,87 @@ export default async function DashboardPage({
   const params = await searchParams;
   const firstName = user.name?.split(" ")[0];
   const supabase = await createClient();
-  const cards = await loadCards();
-  const cardId = cards.some((c) => c.id === params.card) ? (params.card as string) : null;
-
-  const today = new Date().toISOString().slice(0, 10);
-  const latest = await latestTransactionDate(supabase, cardId);
-
-  if (!latest) {
-    return (
-      <main className="page dash">
-        <WelcomeBanner
-          tag="Get started"
-          title={`Welcome${firstName ? `, ${firstName}` : ""}!`}
-          wave
-          body="Upload a statement and your spending shows up here."
-        />
-        <section className="empty" aria-label="Spending insights">
-          <p>{cardId ? "No transactions on this card yet." : "No statements yet."}</p>
-          <p>
-            <Link href="/upload">Upload a statement</Link> to get started.
-          </p>
-        </section>
-      </main>
-    );
-  }
-
-  // Only periods with transactions (on the chosen card) are offered.
-  const availableMonths = await transactionMonths(supabase, cardId);
-  const years = [...new Set(availableMonths.map((m) => m.slice(0, 4)))];
+  const [cards, periods] = await Promise.all([loadCards(), loadPeriods(supabase)]);
+  const selected = cards.some((c) => c.id === params.card) ? (params.card as string) : null;
+  if (!periods(null).latest) return <NoTransactions firstName={firstName} />;
 
   if (params.view === "year") {
-    return (
-      <YearView userId={user.id} cards={cards} cardId={cardId} latest={latest} years={years} yearParam={params.year} />
-    );
+    return <YearView userId={user.id} cards={cards} selected={selected} periods={periods} yearParam={params.year} />;
   }
 
-  const month = pickPeriod(isMonth(params.month) ? params.month : undefined, availableMonths) ?? monthOf(latest);
-  const rows = await loadInsightRows(supabase, user.id, month, cardId);
+  // Every card's view is built here from one load, so switching cards needs no request.
+  // Each opens on the month shown now, or its own nearest month with transactions.
+  const today = new Date().toISOString().slice(0, 10);
+  const requested = isMonth(params.month) ? params.month : undefined;
+  const shown = pickPeriod(requested, periods(selected).months) ?? requested;
+  const targets = [null, ...cards.map((c) => c.id)].map((cardId) => ({
+    cardId,
+    month: pickPeriod(shown, periods(cardId).months),
+  }));
+  const months = targets.flatMap((t) => t.month ?? []).sort();
+  const last = months[months.length - 1];
+  const rows = await loadInsightRowsBetween(supabase, user.id, windowStart(months[0]), `${last}-${daysInMonth(last)}`);
+
+  const hrefFor = (cardId: string | null) => {
+    const month = targets.find((t) => t.cardId === cardId)?.month ?? shown;
+    return month ? href(month, cardId) : `/dashboard?${new URLSearchParams(cardId ? { card: cardId } : {})}`;
+  };
+  return (
+    <CardViews
+      selected={selected}
+      views={targets.map(({ cardId, month }) => ({
+        cardId,
+        href: hrefFor(cardId),
+        content: month ? (
+          <MonthView
+            user={user}
+            cards={cards}
+            cardId={cardId}
+            month={month}
+            availableMonths={periods(cardId).months}
+            rows={rows.filter(
+              (r) => (!cardId || r.cardId === cardId) && r.date >= windowStart(month) && monthOf(r.date) <= month,
+            )}
+            today={today}
+            hrefFor={hrefFor}
+          />
+        ) : (
+          <NoTransactions firstName={firstName} allCardsHref={hrefFor(null)} />
+        ),
+      }))}
+    />
+  );
+}
+
+/** The first day of the 12 months that a month's dashboard covers. */
+function windowStart(month: string): string {
+  return `${addMonths(month, -11)}-01`;
+}
+
+/** One month, for one card or (`cardId` null) all of them. */
+function MonthView({
+  user,
+  cards,
+  cardId,
+  month,
+  availableMonths,
+  rows,
+  today,
+  hrefFor,
+}: {
+  user: CurrentUser;
+  cards: readonly UserCard[];
+  cardId: string | null;
+  month: string;
+  /** Months with transactions in this view, newest first: the only ones offered. */
+  availableMonths: readonly string[];
+  /** This view's transactions for the 12 months ending with `month`, newest first. */
+  rows: readonly InsightTransaction[];
+  today: string;
+  /** The address of another card's view, or all cards' (null). */
+  hrefFor: (cardId: string | null) => string;
+}) {
+  const firstName = user.name?.split(" ")[0];
   const d = buildDashboard(rows, month, today);
 
   const change = d.spend - d.previousSpend;
@@ -104,7 +150,7 @@ export default async function DashboardPage({
   for (const r of monthRows) {
     if (isSpend(r.kind)) spendByCard.set(r.cardId, (spendByCard.get(r.cardId) ?? 0) + r.amount);
   }
-  // A filtered dashboard only loaded that card's rows, so it only shows that card.
+  // A filtered dashboard only has that card's rows, so it only shows that card.
   const shownCards = selectedCard ? [selectedCard] : cards;
   const last4 = new Map(cards.map((c) => [c.id, c.last4]));
   const monthName = monthLong.format(asDate(month));
@@ -210,6 +256,7 @@ export default async function DashboardPage({
             spend={spendByCard}
             month={month}
             filtered={selectedCard !== undefined}
+            hrefFor={hrefFor}
           />
         </section>
       </div>
@@ -337,12 +384,14 @@ function CardStrip({
   spend,
   month,
   filtered,
+  hrefFor,
 }: {
   cards: readonly UserCard[];
   holder: string | null;
   spend: ReadonlyMap<string, number>;
   month: string;
   filtered: boolean;
+  hrefFor: (cardId: string | null) => string;
 }) {
   return (
     <CardCarousel
@@ -362,11 +411,11 @@ function CardStrip({
                 <Icon name="upload" size={15} /> Upload
               </Link>
               {filtered ? (
-                <Link href={href(month, null)} className="secondary small">All cards</Link>
+                <CardLink cardId={null} href={hrefFor(null)} className="secondary small">All cards</CardLink>
               ) : (
-                <Link href={href(month, c.id)} className="secondary small" aria-label={`Show only ${cardLabel(c)}`}>
+                <CardLink cardId={c.id} href={hrefFor(c.id)} className="secondary small" aria-label={`Show only ${cardLabel(c)}`}>
                   Only this
-                </Link>
+                </CardLink>
               )}
               <Link href="/cards" className="secondary small">Manage</Link>
             </div>
