@@ -7,8 +7,12 @@ treat privacy and security as first-class requirements, not polish.
 ## Current status
 
 - Landing page, Google sign-in (Supabase Auth), protected `/dashboard`, admin-only `/admin`.
-- Shared header nav + breadcrumbs for every page in the root layout (`app/components/AppNav.tsx`,
-  trail logic in `lib/breadcrumbs.ts`). Pages should not render their own header.
+- Look: one dark purple theme (no light mode), tokens at the top of `app/globals.css`, plain CSS. Inter via `next/font`,
+  inline icons in `app/components/Icon.tsx` (no icon library). Cards are drawn by `app/components/BankCard.tsx`.
+- Page frame for every page in the root layout (`app/components/AppNav.tsx`, trail logic in `lib/breadcrumbs.ts`):
+  signed in, a sidebar (a drawer below 960px) and a top bar; signed out, a plain header. Pages should not render their own header.
+- Top-bar search (`app/components/TransactionSearch.tsx`) filters the month's loaded transactions in the browser.
+  Never put search text in a URL or send it to the server: it's merchant names.
 - One-time setup steps (Supabase, Google OAuth, Vercel, granting admin) are in `docs/SETUP.md`.
 - `/upload`: a client-side CSV preview (parsed in the browser, nothing uploaded or
   saved yet). Parser registry, a generic config-driven adapter
@@ -28,16 +32,17 @@ treat privacy and security as first-class requirements, not polish.
   cash back aren't counted as refunds. Deleting a card deletes its transactions.
 - RLS policies must not query their own table (Postgres: "infinite recursion detected in policy");
   count through a `security definer` function instead, as `my_card_count()` and `my_recent_import_count()` do.
-- `/dashboard` (`?month=yyyy-mm&card=<id>`, opens on the latest month with data; month/year dropdowns in `PeriodSelect.tsx` list only periods with transactions on the chosen card, `pickPeriod()` falls back to the nearest earlier one): KPI tiles, 12-month
-  spend bars, spend by category, top merchants, recurring charges and that month's transactions
+- `/dashboard` (`?month=yyyy-mm&card=<id>`, opens on the latest month with data; month/year dropdowns in `PeriodSelect.tsx` list only periods with transactions on the chosen card, `pickPeriod()` falls back to the nearest earlier one): welcome banner, KPI tiles,
+  12-month spend line, the user's cards, recent transactions, spending breakdown ring, top merchants, recurring charges and that month's transactions
   (with a Card column in the All cards view). KPI tiles: month spend, daily average, recurring, year to date.
   Numbers come from `lib/insights/dashboard.ts` (pure, tested); rows are loaded and decrypted in
   `lib/transactions/insights.ts`. "Spend" = purchases + fees + interest − refunds; payments and cash
   back are excluded. Recurring charges = merchants in the Subscriptions category charged in the
-  last 45 days (add/remove one by changing a transaction's category). Charts are server-rendered CSS bars (no chart library, no client JS).
+  last 45 days (add/remove one by changing a transaction's category). Charts are server-rendered SVG with CSS hover (no chart library, no client JS): `SpendChart.tsx`
+  (geometry in `lib/insights/curve.ts`, tested) and `SpendingBreakdown.tsx`.
 - Yearly view: `/dashboard?view=year&year=yyyy&card=<id>` (Month | Year switch in `app/dashboard/ViewSwitch.tsx`,
   URLs in `app/dashboard/links.ts`). `YearView.tsx` loads Jan 1 of the year before through `asOf` and renders
-  `YearReport`: KPI tiles, 2026-vs-2025 monthly bars, category table with change, by card, how the total adds up,
+  `YearReport`: KPI tiles, a 2026-vs-2025 monthly line, category table with change, by card, how the total adds up,
   top merchants. Numbers from `lib/insights/year.ts` (pure, tested). A year still in progress is counted to its
   latest transaction and compared with last year over the same dates.
 - Changing a category: the picker in `app/components/TransactionTable.tsx` (dashboard and the upload

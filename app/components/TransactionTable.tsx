@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { changeCategory, changeNote, deleteTransaction } from "@/app/transactions/actions";
 import { CATEGORIES, categoryName } from "@/lib/categorize/categories";
+import { useTransactionSearch } from "./TransactionSearch";
 import { canChangeCategory, type SavedTransaction } from "@/lib/transactions/types";
 
 const MAX_NOTE = 500;
@@ -26,12 +27,19 @@ type Status = { kind: "ok" | "error"; message: string } | null;
 export default function TransactionTable({
   transactions,
   showCard = false,
+  limit,
+  searchable = false,
 }: {
   transactions: readonly SavedTransaction[];
   /** Add a Card column (the dashboard's All cards view). */
   showCard?: boolean;
+  /** Show at most this many rows until the user searches. */
+  limit?: number;
+  /** Filter by the search box in the top bar. */
+  searchable?: boolean;
 }) {
   const [rows, setRows] = useState(transactions);
+  const query = useTransactionSearch(searchable);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>(null);
   const [, startTransition] = useTransition();
@@ -127,8 +135,21 @@ export default function TransactionTable({
     });
   }
 
+  const shown = query
+    ? rows.filter((t) =>
+        [t.description, t.note, t.card, KIND_LABEL[t.kind] ?? categoryName(t.categoryId), money.format(t.amount)].some((text) =>
+          text?.toLowerCase().includes(query),
+        ),
+      )
+    : rows.slice(0, limit);
+
   return (
     <>
+      {searchable && (
+        <p className={query ? "search-count" : "visually-hidden"} role="status">
+          {query && `${shown.length} ${shown.length === 1 ? "transaction matches" : "transactions match"} your search.`}
+        </p>
+      )}
       <p className={status?.kind === "error" ? "notice notice-error" : "fine-print"} role="status" aria-live="polite">
         {status?.message ?? "Wrong category? Change it and we'll use your choice for that merchant from now on."}
       </p>
@@ -149,7 +170,7 @@ export default function TransactionTable({
             </tr>
           </thead>
           <tbody>
-            {rows.map((t) => (
+            {shown.map((t) => (
               <tr key={t.id}>
                 <td className="nowrap">{dateFmt.format(new Date(`${t.date}T00:00:00Z`))}</td>
                 <td className="tx-desc">

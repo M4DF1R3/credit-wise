@@ -13,7 +13,6 @@ export default async function UploadPage() {
 
   return (
     <main className="page">
-
       <section className="upload-head">
         <h1>Upload a statement</h1>
         <p className="lede">

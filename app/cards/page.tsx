@@ -11,7 +11,6 @@ export default async function CardsPage() {
 
   return (
     <main className="page">
-
       <section className="upload-head">
         <h1>Your cards</h1>
         <p className="lede">
