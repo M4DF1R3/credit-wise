@@ -6,6 +6,7 @@ import { cardLabel, groupByCard, sortCards, suggestCard, type UserCard } from "@
 import { decodeCsvBytes } from "@/lib/parsers/csv";
 import { adapters, parseStatement, type StatementParseResult } from "@/lib/parsers/registry";
 import { saveStatement, type SaveResult } from "./actions";
+import { Icon } from "@/app/components/Icon";
 import TransactionTable from "@/app/components/TransactionTable";
 import CardPicker from "./CardPicker";
 
@@ -104,6 +105,9 @@ export default function UploadPreview({
           void handleFile(e.dataTransfer.files[0]);
         }}
       >
+        <span className="tile-icon tone-violet">
+          <Icon name="upload" />
+        </span>
         <strong>Drop a CSV file here</strong>
         <span>or click to choose one · up to 2 MB</span>
         <input

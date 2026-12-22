@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { cardLabel, sortCards, type UserCard } from "@/lib/cards";
+import BankCard from "@/app/components/BankCard";
 import CardForm from "@/app/components/CardForm";
 import { addCard, deleteCard, updateCard } from "./actions";
 
@@ -33,9 +34,9 @@ export default function CardsManager({ initialCards }: { initialCards: UserCard[
       {cards.length === 0 && mode.kind !== "adding" && <p className="empty">No cards yet.</p>}
 
       {cards.length > 0 && (
-        <ul className="card-list">
+        <ul className="card-grid">
           {cards.map((card) => (
-            <li key={card.id} className="card-row">
+            <li key={card.id} className="card-tile">
               {mode.kind === "editing" && mode.id === card.id ? (
                 <CardForm
                   initial={card}
@@ -48,8 +49,8 @@ export default function CardsManager({ initialCards }: { initialCards: UserCard[
                   }}
                 />
               ) : (
-                <div className="card-row-main">
-                  <span className="card-row-label">{cardLabel(card)}</span>
+                <>
+                  <BankCard card={card} />
                   {mode.kind === "deleting" && mode.id === card.id ? (
                     <span className="card-row-actions">
                       <span className="muted">Delete this card and all its saved transactions? This can&apos;t be undone.</span>
@@ -65,6 +66,7 @@ export default function CardsManager({ initialCards }: { initialCards: UserCard[
                       <button
                         type="button"
                         className="link-button"
+                        aria-label={`Edit ${cardLabel(card)}`}
                         onClick={() => {
                           setError(null);
                           setMode({ kind: "editing", id: card.id });
@@ -74,7 +76,8 @@ export default function CardsManager({ initialCards }: { initialCards: UserCard[
                       </button>
                       <button
                         type="button"
-                        className="link-button"
+                        className="link-button danger"
+                        aria-label={`Delete ${cardLabel(card)}`}
                         onClick={() => {
                           setError(null);
                           setMode({ kind: "deleting", id: card.id });
@@ -84,7 +87,7 @@ export default function CardsManager({ initialCards }: { initialCards: UserCard[
                       </button>
                     </span>
                   )}
-                </div>
+                </>
               )}
             </li>
           ))}

@@ -59,7 +59,8 @@ export type YearSummary = {
   recurringMonthly: number;
 };
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
+/** Rounded to cents. The "+ 0" turns -0 into 0, which would show as "-$0.00". */
+const round2 = (n: number) => Math.round(n * 100) / 100 + 0;
 const MERCHANTS_SHOWN = 8;
 
 export function isYear(value: unknown): value is string {

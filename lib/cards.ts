@@ -38,15 +38,15 @@ export type NetworkId = (typeof NETWORKS)[number]["id"];
 export type NewCard = { issuer: IssuerId; network: NetworkId; last4: string };
 export type UserCard = NewCard & { id: string };
 
-const issuerName = new Map<string, string>(ISSUERS.map((i) => [i.id, i.name]));
-const networkName = new Map<string, string>(NETWORKS.map((n) => [n.id, n.name]));
+const issuerNames = new Map<string, string>(ISSUERS.map((i) => [i.id, i.name]));
+const networkNames = new Map<string, string>(NETWORKS.map((n) => [n.id, n.name]));
 
 export function isIssuerId(value: unknown): value is IssuerId {
-  return typeof value === "string" && issuerName.has(value);
+  return typeof value === "string" && issuerNames.has(value);
 }
 
 export function isNetworkId(value: unknown): value is NetworkId {
-  return typeof value === "string" && networkName.has(value);
+  return typeof value === "string" && networkNames.has(value);
 }
 
 /** A card row id (Postgres uuid). */
@@ -59,10 +59,20 @@ export function isLast4(value: unknown): value is string {
   return typeof value === "string" && /^[0-9]{4}$/.test(value);
 }
 
+/** "TD" from "td". */
+export function issuerName(id: string): string {
+  return issuerNames.get(id) ?? id;
+}
+
+/** "Visa" from "visa". */
+export function networkName(id: string): string {
+  return networkNames.get(id) ?? id;
+}
+
 /** "TD Visa •••• 1234", or "American Express •••• 1234" when issuer and network say the same thing. */
 export function cardLabel(card: NewCard): string {
-  const issuer = issuerName.get(card.issuer) ?? card.issuer;
-  const network = networkName.get(card.network) ?? card.network;
+  const issuer = issuerName(card.issuer);
+  const network = networkName(card.network);
   const name = card.issuer === "other" ? network : issuer === network ? issuer : `${issuer} ${network}`;
   return `${name} •••• ${card.last4}`;
 }

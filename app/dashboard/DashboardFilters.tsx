@@ -28,7 +28,7 @@ export default function DashboardFilters({
         id="dash-card"
         name="card"
         className="field"
-        defaultValue={cardId ?? ""}
+        value={cardId ?? ""}
         onChange={(e) => {
           const p = new URLSearchParams(params);
           if (e.target.value) p.set("card", e.target.value);

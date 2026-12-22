@@ -5,8 +5,12 @@ import { monthOf, pickPeriod } from "@/lib/insights/dashboard";
 import { buildYear, isYear, yearAsOf, type YearSummary } from "@/lib/insights/year";
 import { createClient } from "@/lib/supabase/server";
 import { loadInsightRowsBetween } from "@/lib/transactions/insights";
+import WelcomeBanner from "@/app/components/WelcomeBanner";
+import { Icon } from "@/app/components/Icon";
 import DashboardFilters from "./DashboardFilters";
 import PeriodSelect from "./PeriodSelect";
+import SpendChart from "./SpendChart";
+import StatTile from "./StatTile";
 import ViewSwitch from "./ViewSwitch";
 import { monthHref, yearHref } from "./links";
 
@@ -18,7 +22,6 @@ const monthShort = new Intl.DateTimeFormat("en-CA", { month: "short", timeZone: 
 const dayShort = new Intl.DateTimeFormat("en-CA", { month: "short", day: "numeric", timeZone: "UTC" });
 
 const asDate = (month: string) => new Date(`${month}-01T00:00:00Z`);
-const kShort = (n: number) => (n >= 1000 ? `$${(n / 1000).toFixed(1)}k` : `$${Math.round(n)}`);
 const signed = (n: number) => `${n >= 0 ? "+" : "−"}${wholeMoney.format(Math.abs(n))}`;
 const pct = (change: number, base: number) => (base > 0 ? ` (${Math.round((Math.abs(change) / base) * 100)}%)` : "");
 const changeClass = (n: number) => (n > 0 ? " up" : n < 0 ? " down" : "");
@@ -77,7 +80,6 @@ export function YearReport({
   // The month to open when switching back to the monthly view.
   const openMonth = year === latestYear ? monthOf(latest) : `${year}-12`;
 
-  const chartMax = Math.max(...y.months.flatMap((m) => [m.spend, m.previous]), 1);
   const categoryMax = Math.max(...y.categories.map((c) => c.spend), 1);
   const cardTotal = y.cards.reduce((s, c) => s + c.spend, 0);
   const showCards = !cardId && cards.length > 1 && y.cards.length > 0;
@@ -85,12 +87,18 @@ export function YearReport({
 
   return (
     <main className="page dash">
+      <WelcomeBanner
+        tag="Your year in spending"
+        title={`${year} at a glance`}
+        body={y.hasPrevious ? `Every month, category and card, next to ${year - 1}.` : "Every month, category and card in one place."}
+      />
+
       <div className="dash-head">
         <div>
           <p className="muted dash-scope">
             {selectedCard ? cardLabel(selectedCard) : `All cards · ${cards.length} ${cards.length === 1 ? "card" : "cards"}`} · {range}
           </p>
-          <h1>{year}</h1>
+          <h2 className="dash-period">{year}</h2>
         </div>
         <div className="dash-controls">
           <ViewSwitch current="year" monthHref={monthHref(openMonth, cardId)} yearHref={yearHref(year, cardId)} />
@@ -121,83 +129,71 @@ export function YearReport({
       ) : (
         <>
           <div className="kpis">
-            <div className="kpi">
-              <p className="kpi-label">Spent in {year}</p>
-              <p className="kpi-value">{money.format(y.spend)}</p>
-              <p className={`kpi-note${y.hasPrevious ? changeClass(change) : ""}`}>
-                {y.hasPrevious ? `${signed(change)}${pct(change, y.previousSpend)} vs ${sameDates}` : `No data for ${year - 1}`}
-              </p>
-            </div>
-            <div className="kpi">
-              <p className="kpi-label">Monthly average</p>
-              <p className="kpi-value">{money.format(y.monthlyAverage)}</p>
-              <p className="kpi-note">
-                {y.hasPrevious ? `${year - 1} averaged ${wholeMoney.format(y.previousMonthlyAverage)}` : "Months with transactions"}
-              </p>
-            </div>
-            <div className="kpi">
-              <p className="kpi-label">Biggest month</p>
-              <p className="kpi-value">{y.biggestMonth ? monthLong.format(asDate(y.biggestMonth.month)) : "—"}</p>
-              <p className="kpi-note">
-                {y.biggestMonth
-                  ? `${wholeMoney.format(y.biggestMonth.spend)}${y.biggestMonth.topCategory ? `, ${wholeMoney.format(y.biggestMonth.topCategory.spend)} of it ${y.biggestMonth.topCategory.name}` : ""}`
-                  : ""}
-              </p>
-            </div>
-            <div className="kpi">
-              <p className="kpi-label">Subscriptions this year</p>
-              <p className="kpi-value">{money.format(y.subscriptionsSpend)}</p>
-              <p className="kpi-note">
-                {y.recurringCount > 0
-                  ? `${y.recurringCount} running · ${money.format(y.recurringMonthly)} a month now`
-                  : "None running now"}
-              </p>
-            </div>
+            <StatTile
+              tone="violet"
+              icon="wallet"
+              label={`Spent in ${year}`}
+              value={money.format(y.spend)}
+              change={
+                y.hasPrevious && y.previousSpend > 0 && Math.round((change / y.previousSpend) * 100) !== 0
+                  ? { direction: change > 0 ? "up" : "down", text: `${Math.round((Math.abs(change) / y.previousSpend) * 100)}%` }
+                  : undefined
+              }
+            >
+              {y.hasPrevious ? `${signed(change)} vs ${sameDates}` : `No data for ${year - 1}`}
+            </StatTile>
+            <StatTile tone="cyan" icon="calendar" label="Monthly average" value={money.format(y.monthlyAverage)}>
+              {y.hasPrevious ? `${year - 1} averaged ${wholeMoney.format(y.previousMonthlyAverage)}` : "Months with transactions"}
+            </StatTile>
+            <StatTile
+              tone="amber"
+              icon="trend"
+              label="Biggest month"
+              value={y.biggestMonth ? monthLong.format(asDate(y.biggestMonth.month)) : "—"}
+            >
+              {y.biggestMonth
+                ? `${wholeMoney.format(y.biggestMonth.spend)}${y.biggestMonth.topCategory ? `, ${wholeMoney.format(y.biggestMonth.topCategory.spend)} of it ${y.biggestMonth.topCategory.name}` : ""}`
+                : ""}
+            </StatTile>
+            <StatTile tone="pink" icon="repeat" label="Subscriptions this year" value={money.format(y.subscriptionsSpend)}>
+              {y.recurringCount > 0
+                ? `${y.recurringCount} running · ${money.format(y.recurringMonthly)} a month now`
+                : "None running now"}
+            </StatTile>
           </div>
 
           <section className="dash-card" aria-labelledby="ymonths-h">
             <div className="dash-card-head">
-              <h2 id="ymonths-h">
-                Each month{y.hasPrevious ? `, ${year} against ${year - 1}` : ""}
+              <h2 id="ymonths-h" className="with-icon">
+                <Icon name="trend" /> Financial overview
               </h2>
               <span className="muted legend">
-                <span><i className="swatch" aria-hidden="true" />{year}</span>
+                <span><i className="dot slice-0" aria-hidden="true" />{year}</span>
                 {y.hasPrevious && (
-                  <span><i className="swatch prev" aria-hidden="true" />{year - 1}</span>
+                  <span><i className="dash-key" aria-hidden="true" />{year - 1}</span>
                 )}
                 {y.months.some((m) => m.partial) && (
-                  <span><i className="swatch partial" aria-hidden="true" />{monthLong.format(asDate(monthOf(asOf)))} so far</span>
+                  <span><i className="dot dot-partial" aria-hidden="true" />{monthLong.format(asDate(monthOf(asOf)))} so far</span>
                 )}
               </span>
             </div>
-            <div className="bars ybars">
-              {y.months.map((m) => {
-                const label = `${monthYear.format(asDate(m.month))}: ${money.format(m.spend)}${y.hasPrevious ? `, ${year - 1}: ${money.format(m.previous)}` : ""}`;
-                const inner = (
-                  <>
-                    <span className="bar-value">{m.spend > 0 ? kShort(m.spend) : ""}</span>
-                    <span className="bar-pair">
-                      {y.hasPrevious && <span className="bar prev" style={{ height: `${(Math.max(m.previous, 0) / chartMax) * 85}%` }} />}
-                      <span className={`bar${m.partial ? " partial" : ""}`} style={{ height: `${(Math.max(m.spend, 0) / chartMax) * 85}%` }} />
-                    </span>
-                  </>
-                );
-                return m.month <= monthOf(asOf) ? (
-                  <Link key={m.month} href={monthHref(m.month, cardId)} className="bar-col" aria-label={`${label}. Open month`}>
-                    {inner}
-                  </Link>
-                ) : (
-                  <span key={m.month} className="bar-col" role="img" aria-label={label}>
-                    {inner}
-                  </span>
-                );
+            <SpendChart
+              points={y.months.map((m) => {
+                const reached = m.month <= monthOf(asOf);
+                const previous = y.hasPrevious ? `${year - 1}: ${money.format(m.previous)}` : null;
+                return {
+                  key: m.month,
+                  label: monthShort.format(asDate(m.month)),
+                  value: reached ? m.spend : null,
+                  compare: y.hasPrevious ? m.previous : undefined,
+                  tip: [monthYear.format(asDate(m.month)), money.format(m.spend), ...(previous ? [previous] : [])],
+                  description: `${monthYear.format(asDate(m.month))}: ${reached ? money.format(m.spend) : "not yet"}${previous ? `, ${previous}` : ""}${reached ? ". Open month" : ""}`,
+                  href: reached ? monthHref(m.month, cardId) : undefined,
+                  current: m.month === monthOf(asOf),
+                  partial: m.partial,
+                };
               })}
-            </div>
-            <div className="bars-labels" aria-hidden="true">
-              {y.months.map((m) => (
-                <span key={m.month}>{monthShort.format(asDate(m.month))}</span>
-              ))}
-            </div>
+            />
           </section>
 
           <div className="dash-row">
@@ -304,7 +300,7 @@ export function YearReport({
                     <span>
                       Refunds <span className="muted small-text">{b.refundCount}</span>
                     </span>
-                    <span className="num strong down-text">−{money.format(b.refunds)}</span>
+                    <span className="num strong down-text">{b.refunds > 0 && "−"}{money.format(b.refunds)}</span>
                   </li>
                   <li className="sum-total">
                     <span>Spend</span>
