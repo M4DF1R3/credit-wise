@@ -64,7 +64,7 @@ treat privacy and security as first-class requirements, not polish.
   - Only chequing and savings take CSVs. Investments are one typed value each until the stock portfolio viewer exists. CAD only.
   - Bank account adapters are in `lib/parsers/accounts/` with their own registry, because TD uses one layout for cards and chequing. They
     reuse `defineCsvAdapter` (positive = money out); `parseAccountStatement` flips it, so `account_transactions.amount` is positive = money **in**.
-    The Wealthsimple adapters were written without a real export to check against.
+    Wealthsimple files have no running balance, so their value comes only from the set balance and later transactions.
   - If any account can't be read, show an error, never a partial total.
 - See "Build order" below for what comes next.
 

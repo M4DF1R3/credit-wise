@@ -1,39 +1,32 @@
-import { defineCsvAdapter, type CellGetter } from "../generic";
+import { defineCsvAdapter } from "../generic";
 
 /**
- * Wealthsimple exports, for chequing and savings. Money in is positive. Column
- * order varies, so columns are only found by name.
+ * Wealthsimple chequing and savings export (Activity → Download activities):
  *
- * Built from public descriptions of the format, not from a real file: check it
- * against one before relying on it.
+ *   transaction_date,transaction_time,account_number,account_name,account_type,transaction_type,
+ *   transaction_sub_type,status,payee,payee_email,amount,currency,notes,tags
+ *   2026-02-05,14:19:44,00000001,Chequing,Chequing,Deposit,Aft,Completed,SAMPLE EMPLOYER,,900.00,CAD,,
+ *
+ * Money in is positive. There's no running balance. Interest, transfers between
+ * the user's own accounts and the like have no payee, so they're described by
+ * their type. Payee emails, notes and tags are never read.
  */
-const cadOnly = (get: CellGetter) => {
-  const currency = get("currency").trim().toUpperCase();
-  return currency === "" || currency === "CAD" ? null : `${currency} amount (only Canadian dollars are supported)`;
-};
-
-/** Activity → Download activities, or a custom activity statement. No running balance; can hold several accounts. */
-export const wealthsimpleActivity = defineCsvAdapter({
+export const wealthsimple = defineCsvAdapter({
   id: "wealthsimple",
   name: "Wealthsimple",
-  layout: { type: "header", required: ["activity_type", "net_cash_amount"] },
-  date: ["transaction_date", "effective_date"],
+  layout: {
+    type: "header",
+    required: ["transaction_date", "account_number", "transaction_type", "status", "payee", "amount", "currency"],
+  },
+  date: "transaction_date",
   dateOrder: "YMD",
-  description: ["description", "name", "activity_sub_type", "activity_type"],
-  amount: { kind: "signed", column: "net_cash_amount", spendIs: "negative" },
-  account: "account_id",
-  skipRow: cadOnly,
-});
-
-/** Monthly statement CSV: one account, with a running balance. */
-export const wealthsimpleStatement = defineCsvAdapter({
-  id: "wealthsimple",
-  name: "Wealthsimple",
-  layout: { type: "header", required: ["date", "transaction", "description", "amount", "balance"] },
-  date: "date",
-  dateOrder: "YMD",
-  description: ["description", "transaction"],
+  description: ["payee", "transaction_type"],
   amount: { kind: "signed", column: "amount", spendIs: "negative" },
-  balance: "balance",
-  skipRow: cadOnly,
+  account: "account_number",
+  skipRow(get) {
+    const status = get("status").trim();
+    if (!/^completed$/i.test(status)) return `Not completed (${status || "no status"})`;
+    const currency = get("currency").trim().toUpperCase();
+    return currency === "CAD" ? null : `${currency || "Unknown currency"} amount (only Canadian dollars are supported)`;
+  },
 });

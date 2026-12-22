@@ -1,4 +1,0 @@
-transaction_date,settlement_date,account_id,account_type,activity_type,activity_sub_type,name,currency,net_cash_amount
-2026-02-02,2026-02-02,SAMPLE1CAD,Chequing,Interest,-,,CAD,1.25
-2026-02-05,2026-02-05,SAMPLE1CAD,Chequing,MoneyMovement,E_TRFOUT,Sample Person,CAD,-40.00
-2026-02-06,2026-02-06,SAMPLE1CAD,Chequing,MoneyMovement,EFT,,USD,10.00

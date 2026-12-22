@@ -1,15 +1,15 @@
 import type { AccountRow, BalanceEntry } from "@/lib/networth/accounts";
 import { parseStatement } from "../registry";
 import type { BankAdapter, SkippedRow, Transaction } from "../types";
-import { tdAccount } from "./td";
-import { wealthsimpleActivity, wealthsimpleStatement } from "./wealthsimple";
+import { tdAccountIsoDates, tdAccountUsDates } from "./td";
+import { wealthsimple } from "./wealthsimple";
 
 /**
  * Bank account (chequing, savings) exports. Adapters are the same
  * `defineCsvAdapter({...})` configs as credit cards, in their own list because
  * some banks use one layout for both. Add new banks here, header layouts first.
  */
-export const accountAdapters: readonly BankAdapter[] = [wealthsimpleActivity, wealthsimpleStatement, tdAccount];
+export const accountAdapters: readonly BankAdapter[] = [wealthsimple, tdAccountIsoDates, tdAccountUsDates];
 
 export const accountBankIds = [...new Set(accountAdapters.map((a) => a.id))];
 export const accountBankNames = [...new Set(accountAdapters.map((a) => a.name))];

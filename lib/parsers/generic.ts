@@ -31,8 +31,7 @@ export type CsvAdapterSpec = {
   id: string;
   name: string;
   layout: Layout;
-  /** One column, or several tried in order until one is non-empty. */
-  date: Column | Column[];
+  date: Column;
   dateOrder: DateOrder;
   /** One column, or several tried in order until one is non-empty. */
   description: Column | Column[];
@@ -82,7 +81,6 @@ const HEADERLESS_SAMPLE_MATCH = 0.5;
 export function defineCsvAdapter(spec: CsvAdapterSpec): BankAdapter {
   const { layout } = spec;
   const descriptionCols = Array.isArray(spec.description) ? spec.description : [spec.description];
-  const dateCols = Array.isArray(spec.date) ? spec.date : [spec.date];
 
   return {
     id: spec.id,
@@ -115,7 +113,7 @@ export function defineCsvAdapter(spec: CsvAdapterSpec): BankAdapter {
           continue;
         }
 
-        const date = parseDate(dateCols.map(get).find((v) => v.trim() !== "") ?? "", spec.dateOrder);
+        const date = parseDate(get(spec.date), spec.dateOrder);
         if (!date) {
           ctx?.skip(row, "Unreadable date");
           continue;
@@ -131,7 +129,7 @@ export function defineCsvAdapter(spec: CsvAdapterSpec): BankAdapter {
 
         let description = "";
         for (const col of descriptionCols) {
-          description = cleanDescription(get(col)).replace(/^-+$/, ""); // a lone dash means empty
+          description = cleanDescription(get(col));
           if (description) break;
         }
         if (!description) {

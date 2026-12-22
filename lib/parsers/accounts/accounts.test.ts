@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { parseStatement } from "../registry";
 import { closingBalance, parseAccountStatement } from "./registry";
 
 const fixture = (name: string) => readFileSync(join(__dirname, "../__fixtures__", name), "utf8");
@@ -12,40 +13,58 @@ function parse(text: string) {
 }
 
 describe("TD chequing", () => {
+  const expected = [
+    ["2026-02-03", -1300, "FAKE RENT CO"],
+    ["2026-02-20", -60, "SEND E-TFR ***abc"],
+    ["2026-02-20", -500, "AB123 TFR-TO C/C"],
+    ["2026-02-27", 2100, "SAMPLE PAYROLL PAY"],
+  ];
+  const text = fixture("td-chequing-sample.csv");
+
   it("reads money out as negative, money in as positive, and the newest balance", () => {
-    const r = parse(fixture("td-chequing-sample.csv"));
+    const r = parse(text);
     expect(r.bank.id).toBe("td");
-    expect(r.rows.map((t) => [t.date, t.amount, t.description])).toEqual([
-      ["2026-02-27", 2100, "SAMPLE PAYROLL PAY"],
-      ["2026-02-20", -500, "EXAMPLE CARD BILL PYMT"],
-      ["2026-02-20", -60, "SEND E-TFR ***abc"],
-      ["2026-02-03", -1300, "FAKE RENT CO"],
-    ]);
-    expect(r.closing).toEqual({ date: "2026-02-27", balance: 3265.45 });
+    expect(r.rows.map((t) => [t.date, t.amount, t.description])).toEqual(expected);
+    expect(r.closing).toEqual({ date: "2026-02-27", balance: 3265.4 });
+  });
+
+  it("also reads mm/dd/yyyy dates", () => {
+    const r = parse(text.replace(/(\d{4})-(\d{2})-(\d{2})/g, "$2/$3/$1"));
+    expect(r.rows.map((t) => [t.date, t.amount, t.description])).toEqual(expected);
+  });
+
+  it("isn't mistaken for a credit card statement on the upload page", () => {
+    expect(parseStatement(text).ok).toBe(false);
   });
 });
 
 describe("Wealthsimple", () => {
-  it("reads the activity export and skips other currencies", () => {
-    const r = parse(fixture("wealthsimple-activity-sample.csv"));
+  const text = fixture("wealthsimple-sample.csv");
+
+  it("reads completed Canadian-dollar rows, naming those without a payee by type", () => {
+    const r = parse(text);
     expect(r.bank.id).toBe("wealthsimple");
     expect(r.rows).toEqual([
-      { date: "2026-02-02", amount: 1.25, description: "Interest" },
-      { date: "2026-02-05", amount: -40, description: "Sample Person" },
+      { date: "2026-02-05", amount: 900, description: "SAMPLE EMPLOYER" },
+      { date: "2026-02-08", amount: -135.13, description: "Fake Card Co" },
+      { date: "2026-02-10", amount: -1000, description: "Internal Transfer" },
+      { date: "2026-02-28", amount: 2.57, description: "Interest" },
     ]);
-    expect(r.skipped).toHaveLength(1);
+    expect(r.skipped.map((s) => s.reason)).toEqual([
+      "Not completed (Pending)",
+      "USD amount (only Canadian dollars are supported)",
+    ]);
     expect(r.closing).toBeNull();
   });
 
-  it("reads the monthly statement with its closing balance", () => {
-    const r = parse(fixture("wealthsimple-statement-sample.csv"));
-    expect(r.rows.map((t) => t.amount)).toEqual([2.5, -32.5]);
-    expect(r.closing).toEqual({ date: "2026-02-10", balance: 970 });
+  it("never returns payee emails, notes or account numbers", () => {
+    const out = JSON.stringify(parse(text));
+    for (const secret of ["person@example.com", "private note", "00000001"]) expect(out).not.toContain(secret);
   });
 
   it("refuses a file that mixes accounts", () => {
-    const text = `${fixture("wealthsimple-activity-sample.csv")}2026-02-07,2026-02-07,SAMPLE2CAD,Savings,Interest,-,,CAD,3.00\n`;
-    expect(parseAccountStatement(text)).toMatchObject({ ok: false, error: expect.stringContaining("more than one account") });
+    const mixed = `${text}2026-03-01,09:00:00,00000002,Savings,Savings,Interest,,Completed,,,3.00,CAD,,\n`;
+    expect(parseAccountStatement(mixed)).toMatchObject({ ok: false, error: expect.stringContaining("more than one account") });
   });
 });
 
