@@ -4,8 +4,10 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { breadcrumbsFor, isActiveSection } from "@/lib/breadcrumbs";
+import type { Theme } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 import { SignOutButton } from "./SignOutButton";
+import { ThemeToggle } from "./ThemeToggle";
 import { TransactionSearchBox, TransactionSearchProvider } from "./TransactionSearch";
 
 export type NavUser = { name: string | null; email: string | null; isAdmin: boolean };
@@ -31,17 +33,27 @@ function useNarrow(): boolean {
  * The frame around every page. Signed in: a sidebar (section links, account)
  * and a top bar (breadcrumbs, search). Signed out: a plain header.
  */
-export function AppNav({ user, children }: { user: NavUser | null; children: React.ReactNode }) {
+export function AppNav({
+  user,
+  theme,
+  children,
+}: {
+  user: NavUser | null;
+  /** The saved light/dark choice, if any. */
+  theme: Theme | null;
+  children: React.ReactNode;
+}) {
   const pathname = usePathname() ?? "/";
   return user ? (
-    <SignedIn user={user} pathname={pathname}>
+    <SignedIn user={user} pathname={pathname} theme={theme}>
       {children}
     </SignedIn>
   ) : (
     <div className="shell-public">
       <header className="public-header">
         <Logo href="/" />
-        <nav aria-label="Main">
+        <nav aria-label="Main" className="public-nav">
+          <ThemeToggle saved={theme} />
           <Link href="/upload" className="secondary small" aria-current={pathname === "/upload" ? "page" : undefined}>
             Preview a statement
           </Link>
@@ -88,7 +100,17 @@ function Trail({ pathname, signedIn }: { pathname: string; signedIn: boolean }) 
   );
 }
 
-function SignedIn({ user, pathname, children }: { user: NavUser; pathname: string; children: React.ReactNode }) {
+function SignedIn({
+  user,
+  pathname,
+  theme,
+  children,
+}: {
+  user: NavUser;
+  pathname: string;
+  theme: Theme | null;
+  children: React.ReactNode;
+}) {
   const params = useSearchParams();
   // Two states because the sidebar starts shown on a wide screen and hidden on a small one.
   const [collapsed, setCollapsed] = useState(false);
@@ -210,14 +232,17 @@ function SignedIn({ user, pathname, children }: { user: NavUser; pathname: strin
               {onDashboard ? "Dashboard" : <Trail pathname={pathname} signedIn />}
             </div>
             <TransactionSearchBox />
-            <div className="topbar-user">
-              <span className="avatar" aria-hidden="true">
-                {displayName.charAt(0).toUpperCase()}
-              </span>
-              <div>
-                <p className="strong">{displayName}</p>
-                {user.name && user.email && <p className="muted">{user.email}</p>}
-              </div>
+            <div className="topbar-end">
+              <ThemeToggle saved={theme} />
+              <div className="topbar-user">
+                <span className="avatar" aria-hidden="true">
+                  {displayName.charAt(0).toUpperCase()}
+                </span>
+                <div>
+                  <p className="strong">{displayName}</p>
+                  {user.name && user.email && <p className="muted">{user.email}</p>}
+                </div>
+            </div>
             </div>
           </header>
           {children}

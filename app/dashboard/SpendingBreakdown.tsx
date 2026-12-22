@@ -55,7 +55,7 @@ export default function SpendingBreakdown({ categories, total }: { categories: r
       <ul className="breakdown-list">
         {rows.map((c) => (
           <li key={c.id}>
-            <i className={`dot ${c.color}`} aria-hidden="true" />
+            <i className={`legend-dot ${c.color}`} aria-hidden="true" />
             <span className="breakdown-name">
               {c.name}
               <span className="muted">{money.format(c.spend)}</span>

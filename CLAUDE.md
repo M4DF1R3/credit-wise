@@ -7,7 +7,8 @@ treat privacy and security as first-class requirements, not polish.
 ## Current status
 
 - Landing page, Google sign-in (Supabase Auth), protected `/dashboard`, admin-only `/admin`.
-- Look: one dark purple theme (no light mode), tokens at the top of `app/globals.css`, plain CSS. Inter via `next/font`,
+- Look: purple theme, light and dark, tokens at the top of `app/globals.css` as `light-dark(light, dark)`, plain CSS. Use a token
+  or `light-dark()` for every new colour. Follows the device until the visitor picks with `ThemeToggle.tsx` (`theme` cookie, `lib/theme.ts`). Inter via `next/font`,
   inline icons in `app/components/Icon.tsx` (no icon library). Cards are drawn by `app/components/BankCard.tsx`.
 - Page frame for every page in the root layout (`app/components/AppNav.tsx`, trail logic in `lib/breadcrumbs.ts`):
   signed in, a sidebar (a drawer below 960px) and a top bar; signed out, a plain header. Pages should not render their own header.
@@ -40,6 +41,10 @@ treat privacy and security as first-class requirements, not polish.
   back are excluded. Recurring charges = merchants in the Subscriptions category charged in the
   last 45 days (add/remove one by changing a transaction's category). Charts are server-rendered SVG with CSS hover (no chart library, no client JS): `SpendChart.tsx`
   (geometry in `lib/insights/curve.ts`, tested) and `SpendingBreakdown.tsx`.
+- Switching cards on the dashboard makes no request (target: under 200 ms). The server loads every card's rows once and renders one view per
+  card plus "all cards"; `CardViews.tsx` shows one of them and changes the address with `history.pushState`. Link between cards with `CardLink`.
+  A new dashboard section must take its data from that one load, or be passed into the views, never query inside a view (it would run once per card).
+  After an edit call `useRefresh()` (`app/components/refresh.ts`), not `router.refresh()`: switching cards would drop that reload.
 - Yearly view: `/dashboard?view=year&year=yyyy&card=<id>` (Month | Year switch in `app/dashboard/ViewSwitch.tsx`,
   URLs in `app/dashboard/links.ts`). `YearView.tsx` loads Jan 1 of the year before through `asOf` and renders
   `YearReport`: KPI tiles, a 2026-vs-2025 monthly line, category table with change, by card, how the total adds up,
@@ -54,6 +59,8 @@ treat privacy and security as first-class requirements, not polish.
   user's DEK in `note_ct/iv/tag` (migration `0007_transaction_notes.sql`); `changeNote` → `lib/transactions/notes.ts`.
   Uncategorized pickers get a yellow border.
 - Categories: `lib/categorize/categories.ts` + rows in `public.categories` (new ones need a migration first, e.g. `0008_clothes_category.sql` for Clothes; FK on `transactions.category_id`).
+  To retire one, add it to `MERGED_CATEGORIES` (saved rows are read as the category that took over) and write a migration that moves the rows and
+  deletes it, run after the deploy (`0010_merge_categories.sql`: gas → transportation; home, alcohol, gifts → shopping).
 - Deleting a transaction: "Delete" → inline "Delete? Yes / No" in `TransactionTable` (dashboard and upload result)
   calls `deleteTransaction` (RLS own rows). Re-uploading a statement that contains it brings it back (dedup hash is gone).
 - See "Build order" below for what comes next.
