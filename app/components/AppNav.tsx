@@ -129,6 +129,7 @@ function SignedIn({ user, pathname, children }: { user: NavUser; pathname: strin
     { href: dashboardHref(), label: "Dashboard", icon: "grid", active: onDashboard && !yearly },
     { href: `/dashboard${monthQuery}#transactions`, label: "Transactions", icon: "swap", active: false },
     { href: dashboardHref("year"), label: "Yearly view", icon: "chart", active: yearly },
+    { href: "/net-worth", label: "Net worth", icon: "bank", active: isActiveSection(pathname, "/net-worth") },
   ];
   const manage: NavItem[] = [
     { href: "/cards", label: "Cards", icon: "card", active: isActiveSection(pathname, "/cards") },

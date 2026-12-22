@@ -38,6 +38,10 @@ export type CsvAdapterSpec = {
   amount: AmountSpec;
   /** Column holding a (masked) card number; its last 4 digits become cardLast4. */
   card?: Column;
+  /** Column holding the running balance after each row (bank account exports). */
+  balance?: Column;
+  /** Column that tells accounts apart when one file can hold several (bank account exports). */
+  account?: Column;
   /** Return a reason to skip the row (e.g. a chequing row in a mixed export), or null to keep it. */
   skipRow?: (get: CellGetter) => string | null;
   /** Final say on the normalized amount (positive = spend), e.g. to fix sign by a "type" column. */
@@ -136,6 +140,10 @@ export function defineCsvAdapter(spec: CsvAdapterSpec): BankAdapter {
         const tx: Transaction = { date, amount, description, bank: spec.name };
         const card = spec.card !== undefined ? last4(get(spec.card)) : undefined;
         if (card) tx.cardLast4 = card;
+        const balance = spec.balance !== undefined ? parseAmount(get(spec.balance)) : null;
+        if (balance !== null) tx.balance = balance;
+        const account = spec.account !== undefined ? get(spec.account).trim() : "";
+        if (account) tx.account = account;
         out.push(tx);
       }
       return out;

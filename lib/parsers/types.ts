@@ -8,6 +8,10 @@ export type Transaction = {
   description: string;
   bank: string;
   cardLast4?: string;
+  /** Bank account exports: the running balance after this row. */
+  balance?: number;
+  /** Bank account exports: which account the row is from. Only compared in the browser, never saved. */
+  account?: string;
 };
 
 /**

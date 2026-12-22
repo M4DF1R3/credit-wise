@@ -422,6 +422,28 @@ a { color: inherit; }
 .split-3 { background: var(--s-rest); }
 .sum-list .sum-total { border-top-color: var(--muted); font-weight: 700; }
 
+/* ---------- Net worth ---------- */
+
+.worth-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 12px 16px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); text-decoration: none; }
+.worth-strip:hover { border-color: var(--accent); }
+.worth-strip .strong { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.worth-strip .text-link { margin-left: auto; }
+.worth-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.worth-head h1 { font-size: 1.9rem; margin: 0 0 4px; }
+.worth-head p { margin: 0; }
+.worth-value { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.worth-group + .worth-group { margin-top: 20px; }
+.worth-group h3 { display: flex; justify-content: space-between; margin: 0 0 4px; font-size: 0.85rem; font-weight: 500; color: var(--muted); }
+.worth-accounts { list-style: none; margin: 0; padding: 0; }
+.worth-accounts li { border-top: 1px solid var(--border); }
+.worth-accounts a { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; text-decoration: none; }
+.worth-accounts a:hover .strong:first-child { text-decoration: underline; }
+.worth-accounts a > span:first-child { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.worth-panel { padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--card-2); }
+.worth-panel .field { background: var(--card); }
+.worth-check { display: flex; align-items: baseline; gap: 10px; margin: 12px 0; }
+.dash .worth-tools { margin: 0 0 16px; }
+
 /* ---------- Upload + transactions table ---------- */
 
 .dropzone { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 56px 24px; background: var(--card); border: 2px dashed #4b3d78; border-radius: var(--radius); text-align: center; cursor: pointer; transition: border-color 0.15s, background 0.15s; }

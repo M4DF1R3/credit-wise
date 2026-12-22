@@ -7,6 +7,10 @@ describe("breadcrumbsFor", () => {
       { label: "Dashboard", href: "/dashboard" },
       { label: "Your cards", href: "/cards" },
     ]);
+    expect(breadcrumbsFor("/net-worth/3f1c2b4a", true)).toEqual([
+      { label: "Dashboard", href: "/dashboard" },
+      { label: "Net worth", href: "/net-worth" },
+    ]);
   });
 
   it("starts signed-out trails at home", () => {

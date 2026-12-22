@@ -12,6 +12,7 @@ import { Icon, transactionIcon } from "@/app/components/Icon";
 import TransactionTable from "@/app/components/TransactionTable";
 import WelcomeBanner from "@/app/components/WelcomeBanner";
 import DashboardFilters from "./DashboardFilters";
+import NetWorthStrip from "./NetWorthStrip";
 import PeriodSelect from "./PeriodSelect";
 import SpendChart from "./SpendChart";
 import SpendingBreakdown from "./SpendingBreakdown";
@@ -116,6 +117,7 @@ export default async function DashboardPage({
         wave
         body={`Here's where your money went in ${monthName}.`}
       />
+      <NetWorthStrip userId={user.id} />
 
       <div className="dash-head">
         <div>

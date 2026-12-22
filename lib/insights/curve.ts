@@ -43,3 +43,19 @@ export function smoothPath(points: readonly Point[]): string {
     return `${path} C${c1} ${c2} ${r(p.x)},${r(p.y)}`;
   }, start);
 }
+
+/**
+ * Clean axis values around a range that doesn't have to start at zero (a
+ * balance moving by a few hundred on tens of thousands): 50,120–51,480 →
+ * 50000, 50500, 51000, 51500. A flat line gets some room above and below.
+ */
+export function rangeTicks(min: number, max: number): number[] {
+  const pad = max > min ? 0 : Math.max(Math.abs(max) * 0.05, 1);
+  const [low, high] = [min - pad, max + pad];
+  const rough = (high - low) / 4;
+  const power = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * power).find((s) => s >= rough) ?? 10 * power;
+  const first = Math.floor(low / step);
+  const last = Math.ceil(high / step);
+  return Array.from({ length: last - first + 1 }, (_, i) => r((first + i) * step));
+}
