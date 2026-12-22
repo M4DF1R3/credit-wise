@@ -112,4 +112,12 @@ describe("buildYear", () => {
     expect(first.previousSpend).toBe(0);
     expect(first.months.every((m) => !m.partial)).toBe(true);
   });
+
+  it("gives plain zeros, not negative ones, when there are no refunds, payments or cash back", () => {
+    const { breakdown } = buildYear([row("2026-03-01", 10, "X")], 2026, "2026-12-31");
+    // toBe tells 0 from -0, which formats as "-$0.00".
+    expect(breakdown.refunds).toBe(0);
+    expect(breakdown.payments).toBe(0);
+    expect(breakdown.cashBack).toBe(0);
+  });
 });

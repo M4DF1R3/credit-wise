@@ -300,7 +300,7 @@ export function YearReport({
                     <span>
                       Refunds <span className="muted small-text">{b.refundCount}</span>
                     </span>
-                    <span className="num strong down-text">−{money.format(b.refunds)}</span>
+                    <span className="num strong down-text">{b.refunds > 0 && "−"}{money.format(b.refunds)}</span>
                   </li>
                   <li className="sum-total">
                     <span>Spend</span>
