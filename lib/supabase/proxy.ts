@@ -14,6 +14,20 @@ function isProtected(pathname: string) {
  * visitors of protected routes back to the landing page.
  */
 export async function updateSession(request: NextRequest) {
+  // If Supabase doesn't accept our /auth/callback redirect URL (it isn't in
+  // Authentication → URL Configuration → Redirect URLs), it sends the user to the
+  // Site URL instead, e.g. "/?code=...". Finish the sign-in rather than dropping
+  // the user back on the landing page.
+  const strayCode = request.nextUrl.pathname === "/" && request.nextUrl.searchParams.get("code");
+  if (strayCode) {
+    const callback = request.nextUrl.clone();
+    callback.pathname = "/auth/callback";
+    callback.search = "";
+    callback.searchParams.set("code", strayCode);
+    callback.searchParams.set("next", "/dashboard");
+    return NextResponse.redirect(callback);
+  }
+
   let supabaseResponse = NextResponse.next({ request });
   const { url, key } = getSupabaseEnv();
 
