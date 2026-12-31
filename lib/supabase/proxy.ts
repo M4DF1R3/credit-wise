@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseEnv } from "./env";
 
 /** Routes that need a signed-in user. Role checks happen in the pages themselves. */
-const PROTECTED_PREFIXES = ["/dashboard", "/admin", "/cards"];
+const PROTECTED_PREFIXES = ["/dashboard", "/admin", "/cards", "/net-worth"];
 
 function isProtected(pathname: string) {
   return PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));

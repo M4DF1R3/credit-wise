@@ -63,7 +63,7 @@ export function parseStatement(text: string, list: readonly BankAdapter[] = adap
   if (!found) {
     return {
       ok: false,
-      error: "We don't recognize this file's format yet. Supported so far: " + list.map((a) => a.name).join(", ") + ".",
+      error: "We don't recognize this file's format yet. Supported so far: " + [...new Set(list.map((a) => a.name))].join(", ") + ".",
     };
   }
 

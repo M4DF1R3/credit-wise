@@ -3,15 +3,13 @@
 import Link from "next/link";
 import { useId, useMemo, useRef, useState, useTransition } from "react";
 import { cardLabel, groupByCard, sortCards, suggestCard, type UserCard } from "@/lib/cards";
-import { decodeCsvBytes } from "@/lib/parsers/csv";
+import { readCsvFile } from "@/lib/parsers/file";
 import { adapters, parseStatement, type StatementParseResult } from "@/lib/parsers/registry";
 import { saveStatement, type SaveResult } from "./actions";
 import { Icon } from "@/app/components/Icon";
 import TransactionTable from "@/app/components/TransactionTable";
 import CardPicker from "./CardPicker";
 
-/** Statement CSVs are small; anything bigger is almost certainly the wrong file. */
-const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const PREVIEW_LIMIT = 200;
 
 type State =
@@ -22,10 +20,6 @@ type State =
 const money = new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" });
 const dateFmt = new Intl.DateTimeFormat("en-CA", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const fmtDate = (iso: string) => dateFmt.format(new Date(`${iso}T00:00:00Z`));
-
-function isCsv(file: File): boolean {
-  return /\.csv$/i.test(file.name) || file.type === "text/csv";
-}
 
 export default function UploadPreview({
   signedIn,
@@ -45,32 +39,18 @@ export default function UploadPreview({
     if (inputRef.current) inputRef.current.value = "";
     if (!file) return;
 
-    if (!isCsv(file)) {
-      setState({ kind: "error", message: "That isn't a CSV file. Export your transactions as CSV from your bank's website." });
+    const read = await readCsvFile(file);
+    if (!read.ok) {
+      setState({ kind: "error", message: read.error });
       return;
     }
-    if (file.size === 0) {
-      setState({ kind: "error", message: "That file is empty." });
-      return;
-    }
-    if (file.size > MAX_FILE_BYTES) {
-      setState({ kind: "error", message: "That file is larger than 2 MB. Try exporting a shorter date range." });
-      return;
-    }
-
-    try {
-      // Parsed in this browser tab only. The file is never uploaded or stored.
-      const { text } = decodeCsvBytes(new Uint8Array(await file.arrayBuffer()));
-      const result = parseStatement(text);
-      if (!result.ok) {
-        setState({ kind: "error", message: result.error });
-      } else if (result.transactions.length === 0) {
-        setState({ kind: "error", message: "We recognized the file but found no credit card transactions in it." });
-      } else {
-        setState({ kind: "parsed", fileName: file.name, result });
-      }
-    } catch {
-      setState({ kind: "error", message: "We couldn't read that file." });
+    const result = parseStatement(read.text);
+    if (!result.ok) {
+      setState({ kind: "error", message: result.error });
+    } else if (result.transactions.length === 0) {
+      setState({ kind: "error", message: "We recognized the file but found no credit card transactions in it." });
+    } else {
+      setState({ kind: "parsed", fileName: file.name, result });
     }
   }
 

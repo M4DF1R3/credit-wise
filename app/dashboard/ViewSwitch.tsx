@@ -1,6 +1,6 @@
-import Link from "next/link";
+import { DashLink } from "./navigate";
 
-/** "Month | Year" switch at the top of the dashboard. Plain links, no client JS. */
+/** "Month | Year" switch at the top of the dashboard. */
 export default function ViewSwitch({
   current,
   monthHref,
@@ -12,12 +12,12 @@ export default function ViewSwitch({
 }) {
   return (
     <nav className="view-switch" aria-label="Dashboard view">
-      <Link href={monthHref} aria-current={current === "month" ? "page" : undefined}>
+      <DashLink href={monthHref} aria-current={current === "month" ? "page" : undefined}>
         Month
-      </Link>
-      <Link href={yearHref} aria-current={current === "year" ? "page" : undefined}>
+      </DashLink>
+      <DashLink href={yearHref} aria-current={current === "year" ? "page" : undefined}>
         Year
-      </Link>
+      </DashLink>
     </nav>
   );
 }

@@ -4,8 +4,11 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { breadcrumbsFor, isActiveSection } from "@/lib/breadcrumbs";
+import type { Theme } from "@/lib/theme";
+import { DashLink } from "@/app/dashboard/navigate";
 import { Icon, type IconName } from "./Icon";
 import { SignOutButton } from "./SignOutButton";
+import { ThemeToggle } from "./ThemeToggle";
 import { TransactionSearchBox, TransactionSearchProvider } from "./TransactionSearch";
 
 export type NavUser = { name: string | null; email: string | null; isAdmin: boolean };
@@ -31,17 +34,27 @@ function useNarrow(): boolean {
  * The frame around every page. Signed in: a sidebar (section links, account)
  * and a top bar (breadcrumbs, search). Signed out: a plain header.
  */
-export function AppNav({ user, children }: { user: NavUser | null; children: React.ReactNode }) {
+export function AppNav({
+  user,
+  theme,
+  children,
+}: {
+  user: NavUser | null;
+  /** The saved light/dark choice, if any. */
+  theme: Theme | null;
+  children: React.ReactNode;
+}) {
   const pathname = usePathname() ?? "/";
   return user ? (
-    <SignedIn user={user} pathname={pathname}>
+    <SignedIn user={user} pathname={pathname} theme={theme}>
       {children}
     </SignedIn>
   ) : (
     <div className="shell-public">
       <header className="public-header">
         <Logo href="/" />
-        <nav aria-label="Main">
+        <nav aria-label="Main" className="public-nav">
+          <ThemeToggle saved={theme} />
           <Link href="/upload" className="secondary small" aria-current={pathname === "/upload" ? "page" : undefined}>
             Preview a statement
           </Link>
@@ -57,12 +70,12 @@ export function AppNav({ user, children }: { user: NavUser | null; children: Rea
 
 function Logo({ href, onClick }: { href: string; onClick?: () => void }) {
   return (
-    <Link href={href} className="logo" onClick={onClick}>
+    <DashLink href={href} top className="logo" onClick={onClick}>
       <span className="logo-mark" aria-hidden="true">
         <Icon name="card" size={18} />
       </span>
       Credit Wise
-    </Link>
+    </DashLink>
   );
 }
 
@@ -88,7 +101,17 @@ function Trail({ pathname, signedIn }: { pathname: string; signedIn: boolean }) 
   );
 }
 
-function SignedIn({ user, pathname, children }: { user: NavUser; pathname: string; children: React.ReactNode }) {
+function SignedIn({
+  user,
+  pathname,
+  theme,
+  children,
+}: {
+  user: NavUser;
+  pathname: string;
+  theme: Theme | null;
+  children: React.ReactNode;
+}) {
   const params = useSearchParams();
   // Two states because the sidebar starts shown on a wide screen and hidden on a small one.
   const [collapsed, setCollapsed] = useState(false);
@@ -129,6 +152,7 @@ function SignedIn({ user, pathname, children }: { user: NavUser; pathname: strin
     { href: dashboardHref(), label: "Dashboard", icon: "grid", active: onDashboard && !yearly },
     { href: `/dashboard${monthQuery}#transactions`, label: "Transactions", icon: "swap", active: false },
     { href: dashboardHref("year"), label: "Yearly view", icon: "chart", active: yearly },
+    { href: "/net-worth", label: "Net worth", icon: "bank", active: isActiveSection(pathname, "/net-worth") },
   ];
   const manage: NavItem[] = [
     { href: "/cards", label: "Cards", icon: "card", active: isActiveSection(pathname, "/cards") },
@@ -145,14 +169,15 @@ function SignedIn({ user, pathname, children }: { user: NavUser; pathname: strin
       <ul>
         {items.map((l) => (
           <li key={l.label}>
-            <Link
+            <DashLink
               href={l.href}
+              top
               className={`side-link${l.active ? " side-link-active" : ""}`}
               aria-current={l.active ? "page" : undefined}
               onClick={() => setDrawerOpen(false)}
             >
               <Icon name={l.icon} /> {l.label}
-            </Link>
+            </DashLink>
           </li>
         ))}
       </ul>
@@ -210,14 +235,17 @@ function SignedIn({ user, pathname, children }: { user: NavUser; pathname: strin
               {onDashboard ? "Dashboard" : <Trail pathname={pathname} signedIn />}
             </div>
             <TransactionSearchBox />
-            <div className="topbar-user">
-              <span className="avatar" aria-hidden="true">
-                {displayName.charAt(0).toUpperCase()}
-              </span>
-              <div>
-                <p className="strong">{displayName}</p>
-                {user.name && user.email && <p className="muted">{user.email}</p>}
-              </div>
+            <div className="topbar-end">
+              <ThemeToggle saved={theme} />
+              <div className="topbar-user">
+                <span className="avatar" aria-hidden="true">
+                  {displayName.charAt(0).toUpperCase()}
+                </span>
+                <div>
+                  <p className="strong">{displayName}</p>
+                  {user.name && user.email && <p className="muted">{user.email}</p>}
+                </div>
+            </div>
             </div>
           </header>
           {children}

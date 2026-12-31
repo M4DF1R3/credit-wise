@@ -14,7 +14,7 @@ describe("resolveLocally", () => {
     expect(resolved.get("TIM HORTONS")).toEqual({ category: "groceries", source: "override" });
     expect(resolved.get("NETFLIX COM")).toEqual({ category: "entertainment", source: "cache" });
     expect(resolved.get("JOES SHOP")).toEqual({ category: "shopping", source: "cache" });
-    expect(resolved.get("ESSO")).toEqual({ category: "gas", source: "rule" });
+    expect(resolved.get("ESSO")).toEqual({ category: "transportation", source: "rule" });
     expect(unknown).toEqual(["MYSTERY CO"]);
   });
 
@@ -27,8 +27,8 @@ describe("resolveLocally", () => {
 
 describe("applyAiResults", () => {
   it("fills answers and leaves the rest uncategorized", () => {
-    const out = applyAiResults(new Map(), ["A CO", "B CO"], new Map([["A CO", "home"]]));
-    expect(out.get("A CO")).toEqual({ category: "home", source: "ai" });
+    const out = applyAiResults(new Map(), ["A CO", "B CO"], new Map([["A CO", "health"]]));
+    expect(out.get("A CO")).toEqual({ category: "health", source: "ai" });
     expect(out.get("B CO")).toEqual({ category: null, source: "none" });
   });
 });

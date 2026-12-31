@@ -7,7 +7,8 @@ treat privacy and security as first-class requirements, not polish.
 ## Current status
 
 - Landing page, Google sign-in (Supabase Auth), protected `/dashboard`, admin-only `/admin`.
-- Look: one dark purple theme (no light mode), tokens at the top of `app/globals.css`, plain CSS. Inter via `next/font`,
+- Look: purple theme, light and dark, tokens at the top of `app/globals.css` as `light-dark(light, dark)`, plain CSS. Use a token
+  or `light-dark()` for every new colour. Follows the device until the visitor picks with `ThemeToggle.tsx` (`theme` cookie, `lib/theme.ts`). Inter via `next/font`,
   inline icons in `app/components/Icon.tsx` (no icon library). Cards are drawn by `app/components/BankCard.tsx`.
 - Page frame for every page in the root layout (`app/components/AppNav.tsx`, trail logic in `lib/breadcrumbs.ts`):
   signed in, a sidebar (a drawer below 960px) and a top bar; signed out, a plain header. Pages should not render their own header.
@@ -32,17 +33,23 @@ treat privacy and security as first-class requirements, not polish.
   cash back aren't counted as refunds. Deleting a card deletes its transactions.
 - RLS policies must not query their own table (Postgres: "infinite recursion detected in policy");
   count through a `security definer` function instead, as `my_card_count()` and `my_recent_import_count()` do.
-- `/dashboard` (`?month=yyyy-mm&card=<id>`, opens on the latest month with data; month/year dropdowns in `PeriodSelect.tsx` list only periods with transactions on the chosen card, `pickPeriod()` falls back to the nearest earlier one): welcome banner, KPI tiles,
+- `/dashboard` (`?month=yyyy-mm&card=<id>`, opens on the latest month with data; month/year dropdowns in `DashSelect.tsx` list only periods with transactions on the chosen card, `pickPeriod()` falls back to the nearest earlier one): welcome banner, KPI tiles,
   12-month spend line, the user's cards, recent transactions, spending breakdown ring, top merchants, recurring charges and that month's transactions
   (with a Card column in the All cards view). KPI tiles: month spend, daily average, recurring, year to date.
-  Numbers come from `lib/insights/dashboard.ts` (pure, tested); rows are loaded and decrypted in
+  Numbers come from `lib/insights/dashboard.ts` (pure, tested); rows are loaded and decrypted, a calendar year at a time, in
   `lib/transactions/insights.ts`. "Spend" = purchases + fees + interest − refunds; payments and cash
   back are excluded. Recurring charges = merchants in the Subscriptions category charged in the
-  last 45 days (add/remove one by changing a transaction's category). Charts are server-rendered SVG with CSS hover (no chart library, no client JS): `SpendChart.tsx`
+  last 45 days (add/remove one by changing a transaction's category). Charts are plain SVG with CSS hover (no chart library): `SpendChart.tsx`
   (geometry in `lib/insights/curve.ts`, tested) and `SpendingBreakdown.tsx`.
+- Switching month, year, view or card on the dashboard makes no request (target: under 100 ms). `page.tsx` sends only the calendar
+  years the opened view needs, plus a small list of which months have data; the client component `Dashboard.tsx` holds those rows and works out every view
+  from the address (`lib/insights/view.ts`, pure, tested). `useTransactions.ts` then fetches the neighbouring years in the background from
+  `/dashboard/rows?year=yyyy` (`yearsToPreload`), and any other year only when someone opens it. Decrypted rows stay in memory: never put them in browser storage.
+  Link within the dashboard with `DashLink` or `navigateInPlace()` (`navigate.tsx`), which change the address with `history.pushState`; a plain `Link` goes back to the server.
+  A saved edit is applied to the rows in the browser through `useTransactionEdits()` (`app/components/transactionEdits.ts`), so every view follows.
+  Use the month names in `app/dashboard/format.ts`, not `Intl`: server and browser can spell them differently.
 - Yearly view: `/dashboard?view=year&year=yyyy&card=<id>` (Month | Year switch in `app/dashboard/ViewSwitch.tsx`,
-  URLs in `app/dashboard/links.ts`). `YearView.tsx` loads Jan 1 of the year before through `asOf` and renders
-  `YearReport`: KPI tiles, a 2026-vs-2025 monthly line, category table with change, by card, how the total adds up,
+  URLs in `app/dashboard/links.ts`). `YearView.tsx` uses the year and the one before: KPI tiles, a 2026-vs-2025 monthly line, category table with change, by card, how the total adds up,
   top merchants. Numbers from `lib/insights/year.ts` (pure, tested). A year still in progress is counted to its
   latest transaction and compared with last year over the same dates.
 - Changing a category: the picker in `app/components/TransactionTable.tsx` (dashboard and the upload
@@ -54,8 +61,20 @@ treat privacy and security as first-class requirements, not polish.
   user's DEK in `note_ct/iv/tag` (migration `0007_transaction_notes.sql`); `changeNote` → `lib/transactions/notes.ts`.
   Uncategorized pickers get a yellow border.
 - Categories: `lib/categorize/categories.ts` + rows in `public.categories` (new ones need a migration first, e.g. `0008_clothes_category.sql` for Clothes; FK on `transactions.category_id`).
+  To retire one, add it to `MERGED_CATEGORIES` (saved rows are read as the category that took over) and write a migration that moves the rows and
+  deletes it, run after the deploy (`0010_merge_categories.sql`: gas → transportation; home, alcohol, gifts → shopping).
 - Deleting a transaction: "Delete" → inline "Delete? Yes / No" in `TransactionTable` (dashboard and upload result)
   calls `deleteTransaction` (RLS own rows). Re-uploading a statement that contains it brings it back (dedup hash is gone).
+- Net worth: `/net-worth` (tiles, chart, accounts) and `/net-worth/[id]` (update balance, upload a CSV, edit, delete), plus a one-line
+  link on the dashboard (`NetWorthStrip.tsx`, hidden without accounts). Migration `0009_net_worth.sql`: `accounts`, `account_balances`,
+  `account_transactions`; names, balances and descriptions are encrypted. An account's value = its latest saved balance (which counts its own
+  day) + the transactions after it (`lib/networth/compute.ts`, pure, tested; reads/writes in `store.ts`). Tracking starts at the first balance.
+  - Credit card debt is deliberately **not** counted: a card bill lowers net worth when the payment leaves the bank account.
+  - Only chequing and savings take CSVs. Investments are one typed value each until the stock portfolio viewer exists. CAD only.
+  - Bank account adapters are in `lib/parsers/accounts/` with their own registry, because TD uses one layout for cards and chequing. They
+    reuse `defineCsvAdapter` (positive = money out); `parseAccountStatement` flips it, so `account_transactions.amount` is positive = money **in**.
+    Wealthsimple files have no running balance, so their value comes only from the set balance and later transactions.
+  - If any account can't be read, show an error, never a partial total.
 - See "Build order" below for what comes next.
 
 ## Stack
@@ -74,7 +93,7 @@ treat privacy and security as first-class requirements, not polish.
 
 - Supabase clients: `lib/supabase/client.ts` (browser), `lib/supabase/server.ts` (server-only),
   `lib/supabase/proxy.ts` + root `proxy.ts` (Next 16's middleware) refresh the session and
-  redirect signed-out users away from `/dashboard`, `/cards` and `/admin`.
+  redirect signed-out users away from `/dashboard`, `/cards`, `/net-worth` and `/admin`.
 - Always identify users with `supabase.auth.getClaims()` (verified), never `getSession()` on the server.
 - Roles live in `public.user_roles` (`user` | `admin`, see `supabase/migrations/`). New users get
   `user` via trigger. Roles change only via SQL editor / service role — no write policies.
