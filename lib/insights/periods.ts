@@ -10,8 +10,21 @@ export type Periods = {
 
 const NONE: Periods = { latest: null, months: [] };
 
+export type PeriodRow = { date: string; cardId: string };
+
+/** One row per card and month, with the latest date in it: all `groupPeriods` needs, and small enough to send to the browser. */
+export function monthEnds(rows: readonly PeriodRow[]): PeriodRow[] {
+  const latest = new Map<string, PeriodRow>();
+  for (const { date, cardId } of rows) {
+    const key = `${cardId} ${monthOf(date)}`;
+    const seen = latest.get(key);
+    if (!seen || date > seen.date) latest.set(key, { date, cardId });
+  }
+  return [...latest.values()];
+}
+
 /** Which months have transactions, overall and per card. Pure. */
-export function groupPeriods(rows: readonly { date: string; cardId: string }[]) {
+export function groupPeriods(rows: readonly PeriodRow[]) {
   const groups = new Map<string | null, { latest: string; months: Set<string> }>();
   for (const { date, cardId } of rows) {
     for (const key of [null, cardId]) {

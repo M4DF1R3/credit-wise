@@ -519,3 +519,10 @@ a { color: inherit; }
   html { scroll-behavior: auto; }
   * { transition: none !important; }
 }
+
+/* Dashboard while a year that isn't in the browser yet is fetched */
+.dash-loading { display: grid; gap: 16px; }
+.placeholder { min-height: 118px; animation: placeholder 1.2s ease-in-out infinite alternate; }
+.placeholder-tall { min-height: 320px; }
+@keyframes placeholder { to { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .placeholder { animation: none; } }

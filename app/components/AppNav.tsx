@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { breadcrumbsFor, isActiveSection } from "@/lib/breadcrumbs";
 import type { Theme } from "@/lib/theme";
+import { DashLink } from "@/app/dashboard/navigate";
 import { Icon, type IconName } from "./Icon";
 import { SignOutButton } from "./SignOutButton";
 import { ThemeToggle } from "./ThemeToggle";
@@ -69,12 +70,12 @@ export function AppNav({
 
 function Logo({ href, onClick }: { href: string; onClick?: () => void }) {
   return (
-    <Link href={href} className="logo" onClick={onClick}>
+    <DashLink href={href} top className="logo" onClick={onClick}>
       <span className="logo-mark" aria-hidden="true">
         <Icon name="card" size={18} />
       </span>
       Credit Wise
-    </Link>
+    </DashLink>
   );
 }
 
@@ -167,14 +168,15 @@ function SignedIn({
       <ul>
         {items.map((l) => (
           <li key={l.label}>
-            <Link
+            <DashLink
               href={l.href}
+              top
               className={`side-link${l.active ? " side-link-active" : ""}`}
               aria-current={l.active ? "page" : undefined}
               onClick={() => setDrawerOpen(false)}
             >
               <Icon name={l.icon} /> {l.label}
-            </Link>
+            </DashLink>
           </li>
         ))}
       </ul>

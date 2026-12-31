@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { changeCategory, changeNote, deleteTransaction } from "@/app/transactions/actions";
 import { CATEGORIES, categoryName } from "@/lib/categorize/categories";
-import { useRefresh } from "./refresh";
+import { useTransactionEdits } from "./transactionEdits";
 import { useTransactionSearch } from "./TransactionSearch";
 import { canChangeCategory, type SavedTransaction } from "@/lib/transactions/types";
 
@@ -49,7 +49,7 @@ export default function TransactionTable({
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>(null);
   const [, startTransition] = useTransition();
-  const refresh = useRefresh();
+  const edits = useTransactionEdits();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [savingNote, setSavingNote] = useState(false);
@@ -68,7 +68,7 @@ export default function TransactionTable({
         }
         setRows((prev) => prev.filter((r) => r.id !== row.id));
         setStatus({ kind: "ok", message: `Deleted ${row.description}.` });
-        refresh();
+        edits.remove(row.id);
       } catch {
         setStatus({ kind: "error", message: "We couldn't reach the server. Check your connection and try again." });
       } finally {
@@ -96,8 +96,7 @@ export default function TransactionTable({
         setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, note: result.note } : r)));
         setEditingId(null);
         setStatus({ kind: "ok", message: result.note ? "Note saved. Only you can read it." : "Note removed." });
-        // Keep the other card views on the dashboard up to date too.
-        refresh();
+        edits.update(new Set([row.id]), { note: result.note });
       } catch {
         setStatus({ kind: "error", message: "We couldn't reach the server. Check your connection and try again." });
       } finally {
@@ -124,8 +123,8 @@ export default function TransactionTable({
         }
         const updated = new Set([...result.updatedIds, row.id]);
         setRows((prev) => prev.map((r) => (updated.has(r.id) ? { ...r, categoryId: result.categoryId } : r)));
-        // Re-render server components (the dashboard's charts) with the new categories.
-        refresh();
+        // The dashboard's charts and other months follow.
+        edits.update(updated, { categoryId: result.categoryId });
         const others = result.updatedIds.filter((id) => id !== row.id).length;
         const name = categoryName(result.categoryId);
         setStatus({
