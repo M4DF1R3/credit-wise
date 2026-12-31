@@ -1,4 +1,5 @@
--- Fewer spending categories: Gas & fuel joins Transportation; Home & garden,
+-- Fewer spending categories: Gas & fuel joins Transportation, now named
+-- "Gas & Transportation"; Home & garden,
 -- Alcohol and Gifts & donations join Shopping. Moves every saved transaction,
 -- the users' own merchant categories and the shared merchant cache, then
 -- removes the four old categories. This can't be undone: afterwards nothing
@@ -27,5 +28,7 @@ update public.merchant_category_cache c
   set category_id = m.new_id from merged_categories m where c.category_id = m.old_id;
 
 delete from public.categories where id in (select old_id from merged_categories);
+
+update public.categories set name = 'Gas & Transportation' where id = 'transportation';
 
 commit;

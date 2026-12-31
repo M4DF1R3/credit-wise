@@ -13,6 +13,10 @@ describe("savedCategory", () => {
     expect(isCategoryId(savedCategory(old))).toBe(true);
   });
 
+  it("shows old gas rows as Gas & Transportation", () => {
+    expect(categoryName(savedCategory("gas"))).toBe("Gas & Transportation");
+  });
+
   it("keeps current categories, and null for none", () => {
     expect(savedCategory("dining")).toBe("dining");
     expect(savedCategory(null)).toBeNull();

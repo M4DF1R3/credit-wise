@@ -9,7 +9,7 @@
 export const CATEGORIES = [
   { id: "groceries", name: "Groceries", hint: "supermarkets, grocery stores, bakeries, butchers" },
   { id: "dining", name: "Restaurants & cafés", hint: "restaurants, coffee shops, fast food, bars, food delivery" },
-  { id: "transportation", name: "Transportation", hint: "public transit, taxis, ride-hailing, parking, tolls, car rental, car repair, gas stations, EV charging" },
+  { id: "transportation", name: "Gas & Transportation", hint: "public transit, taxis, ride-hailing, parking, tolls, car rental, car repair, gas stations, EV charging" },
   { id: "travel", name: "Travel", hint: "airlines, hotels, short-term rentals, travel agencies, trains, cruises" },
   { id: "shopping", name: "Shopping", hint: "department stores, electronics, online marketplaces, general merchandise, hardware, furniture, garden centres, liquor stores, gift shops, florists, charities" },
   { id: "clothes", name: "Clothes", hint: "clothing, shoes and accessories stores, fashion retailers" },

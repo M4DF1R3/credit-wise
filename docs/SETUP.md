@@ -30,7 +30,7 @@ per-user category overrides, and the shared merchant → category cache (server-
 `0006_grants_no_card_cap.sql` grants the app's database roles access to these tables (new Supabase
 projects no longer do this automatically, so without it every query fails with "permission denied")
 and removes the card limit. `0007_transaction_notes.sql` adds an encrypted private note to each transaction. `0008_clothes_category.sql` adds the Clothes category.
-`0010_merge_categories.sql` moves Gas & fuel into Transportation and Home & garden, Alcohol and Gifts & donations into Shopping.
+`0010_merge_categories.sql` moves Gas & fuel into Transportation (renamed Gas & Transportation) and Home & garden, Alcohol and Gifts & donations into Shopping.
 On a live site, run it after deploying the app version that includes it, not before.
 
 **Adding a table later?** Supabase won't expose it to the app on its own: add a `grant` for
