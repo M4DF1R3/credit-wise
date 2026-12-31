@@ -12,6 +12,13 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) return NextResponse.redirect(`${origin}${next}`);
+    // Log only the reason, never the code or any user data.
+    console.error("[auth/callback] code exchange failed:", error.code ?? error.message);
+  } else {
+    console.error(
+      "[auth/callback] no code in callback:",
+      searchParams.get("error_description") ?? searchParams.get("error") ?? "unknown",
+    );
   }
 
   return NextResponse.redirect(`${origin}/?error=signin`);
