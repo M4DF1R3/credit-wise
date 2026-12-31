@@ -1,9 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { changeCategory, changeNote, deleteTransaction } from "@/app/transactions/actions";
 import { CATEGORIES, categoryName } from "@/lib/categorize/categories";
+import { useTransactionEdits } from "./transactionEdits";
 import { useTransactionSearch } from "./TransactionSearch";
 import { canChangeCategory, type SavedTransaction } from "@/lib/transactions/types";
 
@@ -39,11 +39,17 @@ export default function TransactionTable({
   searchable?: boolean;
 }) {
   const [rows, setRows] = useState(transactions);
+  // Reloaded data replaces the local copy (React's pattern for adjusting state to a new prop).
+  const [loaded, setLoaded] = useState(transactions);
+  if (loaded !== transactions) {
+    setLoaded(transactions);
+    setRows(transactions);
+  }
   const query = useTransactionSearch(searchable);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>(null);
   const [, startTransition] = useTransition();
-  const router = useRouter();
+  const edits = useTransactionEdits();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [savingNote, setSavingNote] = useState(false);
@@ -62,7 +68,7 @@ export default function TransactionTable({
         }
         setRows((prev) => prev.filter((r) => r.id !== row.id));
         setStatus({ kind: "ok", message: `Deleted ${row.description}.` });
-        router.refresh();
+        edits.remove(row.id);
       } catch {
         setStatus({ kind: "error", message: "We couldn't reach the server. Check your connection and try again." });
       } finally {
@@ -90,6 +96,7 @@ export default function TransactionTable({
         setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, note: result.note } : r)));
         setEditingId(null);
         setStatus({ kind: "ok", message: result.note ? "Note saved. Only you can read it." : "Note removed." });
+        edits.update(new Set([row.id]), { note: result.note });
       } catch {
         setStatus({ kind: "error", message: "We couldn't reach the server. Check your connection and try again." });
       } finally {
@@ -116,8 +123,8 @@ export default function TransactionTable({
         }
         const updated = new Set([...result.updatedIds, row.id]);
         setRows((prev) => prev.map((r) => (updated.has(r.id) ? { ...r, categoryId: result.categoryId } : r)));
-        // Re-render server components (the dashboard's charts) with the new categories.
-        router.refresh();
+        // The dashboard's charts and other months follow.
+        edits.update(updated, { categoryId: result.categoryId });
         const others = result.updatedIds.filter((id) => id !== row.id).length;
         const name = categoryName(result.categoryId);
         setStatus({
@@ -137,7 +144,7 @@ export default function TransactionTable({
 
   const shown = query
     ? rows.filter((t) =>
-        [t.description, t.note, t.card, KIND_LABEL[t.kind] ?? categoryName(t.categoryId), money.format(t.amount)].some((text) =>
+        [t.description, t.note, showCard ? t.card : null, KIND_LABEL[t.kind] ?? categoryName(t.categoryId), money.format(t.amount)].some((text) =>
           text?.toLowerCase().includes(query),
         ),
       )

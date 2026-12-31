@@ -24,11 +24,11 @@ describe("parseResponse", () => {
   const merchants = ["A CO", "B CO", "C CO"];
   it("maps ids back to merchants", () => {
     const out = parseResponse(
-      JSON.stringify({ results: [{ id: 0, category: "home" }, { id: 2, category: "dining" }] }),
+      JSON.stringify({ results: [{ id: 0, category: "health" }, { id: 2, category: "dining" }] }),
       merchants,
     );
     expect([...out]).toEqual([
-      ["A CO", "home"],
+      ["A CO", "health"],
       ["C CO", "dining"],
     ]);
   });
@@ -39,10 +39,10 @@ describe("parseResponse", () => {
       JSON.stringify({
         results: [
           { id: 0, category: "casino" },
-          { id: 7, category: "home" },
-          { id: -1, category: "home" },
-          { id: 1.5, category: "home" },
-          { id: "1", category: "home" },
+          { id: 7, category: "health" },
+          { id: -1, category: "health" },
+          { id: 1.5, category: "health" },
+          { id: "1", category: "health" },
           { id: 1, category: "travel" },
         ],
       }),

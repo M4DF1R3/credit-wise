@@ -2,12 +2,10 @@ import Link from "next/link";
 import { Icon } from "@/app/components/Icon";
 import { summarize } from "@/lib/networth/compute";
 import { dayLong, money, signedMoney } from "@/lib/networth/format";
-import { loadNetWorth } from "@/lib/networth/store";
-import { createClient } from "@/lib/supabase/server";
+import type { LoadedNetWorth } from "@/lib/networth/store";
 
 /** Net worth in one line on the dashboard. Nothing until the user adds an account. */
-export default async function NetWorthStrip({ userId }: { userId: string }) {
-  const loaded = await loadNetWorth(await createClient(), userId);
+export default function NetWorthStrip({ loaded }: { loaded: LoadedNetWorth | null }) {
   const summary = loaded && summarize(loaded.accounts, loaded.today);
   if (!summary) return null;
   return (

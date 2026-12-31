@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { decryptText } from "@/lib/crypto";
+import { savedCategory } from "@/lib/categorize/categories";
 import { getDataKey } from "./keys";
 import { readNote } from "./notes";
 import type { SavedTransaction } from "./types";
@@ -38,7 +39,7 @@ export async function loadRecentTransactions(
       date: String(row.posted_on),
       amount: Number(row.amount),
       kind: String(row.kind),
-      categoryId: typeof row.category_id === "string" ? row.category_id : null,
+      categoryId: savedCategory(row.category_id),
       description,
       note: readNote(dek, row, userId),
     };

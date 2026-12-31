@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { DashLink } from "./navigate";
 import { niceTicks, smoothPath } from "@/lib/insights/curve";
 
 export type ChartPoint = {
@@ -24,7 +24,7 @@ const axis = (n: number) => (n >= 1000 ? `$${Number((n / 1000).toFixed(2))}k` : 
 
 /**
  * Spend over time as a smooth area line, with an optional dashed comparison:
- * another series (last year) or a flat average. Server-rendered SVG with HTML
+ * another series (last year) or a flat average. SVG with HTML
  * dots, links and tooltips on top; hover and focus are plain CSS.
  */
 export default function SpendChart({ points, average }: { points: readonly ChartPoint[]; average?: number }) {
@@ -78,9 +78,9 @@ export default function SpendChart({ points, average }: { points: readonly Chart
             return (
               <li key={p.key}>
                 {p.href ? (
-                  <Link href={p.href} className={cls} aria-label={p.description} aria-current={p.current ? "true" : undefined}>
+                  <DashLink href={p.href} className={cls} aria-label={p.description} aria-current={p.current ? "true" : undefined}>
                     {inner}
-                  </Link>
+                  </DashLink>
                 ) : (
                   <span className={cls} role="img" aria-label={p.description}>
                     {inner}
