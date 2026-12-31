@@ -5,6 +5,7 @@ const SECTION_LABELS: Record<string, string> = {
   dashboard: "Dashboard",
   upload: "Upload a statement",
   cards: "Your cards",
+  "net-worth": "Net worth",
   admin: "Admin",
 };
 

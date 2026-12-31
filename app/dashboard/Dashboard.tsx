@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { cardLabel, type UserCard } from "@/lib/cards";
 import { monthOf } from "@/lib/insights/dashboard";
 import { groupPeriods, type PeriodRow } from "@/lib/insights/periods";
@@ -29,6 +29,7 @@ export default function Dashboard({
   cards,
   months,
   initialYears,
+  netWorth,
   today,
 }: {
   name: string | null;
@@ -37,6 +38,8 @@ export default function Dashboard({
   months: readonly PeriodRow[];
   /** The years the opened view needs. One that couldn't be loaded is missing. */
   initialYears: Years;
+  /** The net worth line, rendered on the server: it doesn't depend on the period or card. */
+  netWorth: ReactNode;
   today: string;
 }) {
   const params = useDashboardParams();
@@ -104,6 +107,7 @@ export default function Dashboard({
           body={`Here's where your money went in ${monthYear(period)}.`}
         />
       )}
+      {netWorth}
 
       <div className="dash-head">
         <div>

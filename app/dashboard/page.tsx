@@ -3,9 +3,11 @@ import { requireUser } from "@/lib/auth";
 import { loadCards } from "@/lib/cards-server";
 import { groupPeriods } from "@/lib/insights/periods";
 import { resolveView, yearsNeeded, yearsWithData, type ViewParams } from "@/lib/insights/view";
+import { loadNetWorth } from "@/lib/networth/store";
 import { createClient } from "@/lib/supabase/server";
 import { loadMonthEnds, loadYear } from "@/lib/transactions/insights";
 import Dashboard from "./Dashboard";
+import NetWorthStrip from "./NetWorthStrip";
 import NoTransactions from "./NoTransactions";
 
 export const metadata: Metadata = { title: "Dashboard — Credit Wise" };
@@ -18,7 +20,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const user = await requireUser();
   const params = await searchParams;
   const supabase = await createClient();
-  const [cards, months] = await Promise.all([loadCards(), loadMonthEnds(supabase)]);
+  const [cards, months, netWorth] = await Promise.all([
+    loadCards(),
+    loadMonthEnds(supabase),
+    loadNetWorth(supabase, user.id),
+  ]);
   const periods = groupPeriods(months);
   if (months.length === 0) return <NoTransactions firstName={user.name?.split(" ")[0]} />;
 
@@ -37,6 +43,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       cards={cards}
       months={months}
       initialYears={Object.fromEntries(years.flat())}
+      netWorth={<NetWorthStrip loaded={netWorth} />}
       today={new Date().toISOString().slice(0, 10)}
     />
   );

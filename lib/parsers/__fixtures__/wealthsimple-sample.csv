@@ -1,0 +1,7 @@
+transaction_date,transaction_time,account_number,account_name,account_type,transaction_type,transaction_sub_type,status,payee,payee_email,amount,currency,notes,tags
+2026-02-05,14:19:44,00000001,Chequing,Chequing,Deposit,Aft,Completed,SAMPLE EMPLOYER,,900.00,CAD,,
+2026-02-08,21:16:03,00000001,Chequing,Chequing,Withdrawal,Bill Pay,Completed,Fake Card Co,,-135.13,CAD,,
+2026-02-10,07:12:07,00000001,Chequing,Chequing,Internal Transfer,Source,Completed,,,-1000.00,CAD,,
+2026-02-11,07:12:07,00000001,Chequing,Chequing,Withdrawal,E Transfer,Pending,Sample Person,person@example.com,-20.00,CAD,private note,
+2026-02-12,07:12:07,00000001,Chequing,Chequing,Spend,Prepaid,Completed,Fake Shop,,-9.00,USD,,
+2026-02-28,21:00:00,00000001,Chequing,Chequing,Interest,,Completed,,,2.57,CAD,,
