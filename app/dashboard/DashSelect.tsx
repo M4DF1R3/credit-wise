@@ -1,13 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { navigateInPlace } from "./navigate";
 
 /**
- * Month or year dropdown for the dashboard. Picking one loads that period;
- * the other params (view, card) stay. Works without JavaScript through the
- * form's Show button.
+ * A dashboard dropdown (month, year or card). Picking an option goes to its
+ * address. Works without JavaScript through the form's Show button, which keeps
+ * the other query params in `params`.
  */
-export default function PeriodSelect({
+export default function DashSelect({
   label,
   name,
   value,
@@ -15,10 +16,9 @@ export default function PeriodSelect({
   params,
 }: {
   label: string;
-  name: "month" | "year";
+  name: "month" | "year" | "card";
   value: string;
-  options: readonly { value: string; label: string }[];
-  /** The other query params to keep (view, card). */
+  options: readonly { value: string; label: string; href: string }[];
   params: Readonly<Record<string, string>>;
 }) {
   const router = useRouter();
@@ -37,9 +37,8 @@ export default function PeriodSelect({
         className="field"
         value={value}
         onChange={(e) => {
-          const p = new URLSearchParams(params);
-          p.set(name, e.target.value);
-          router.push(`/dashboard?${p}`);
+          const href = options[e.target.selectedIndex].href;
+          if (!navigateInPlace(href)) router.push(href);
         }}
       >
         {options.map((o) => (

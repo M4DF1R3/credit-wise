@@ -1,6 +1,6 @@
 import Link from "next/link";
 import WelcomeBanner from "@/app/components/WelcomeBanner";
-import { CardLink } from "./CardViews";
+import { DashLink } from "./navigate";
 
 /** Shown before the first upload, and for a card nothing has been uploaded for. */
 export default function NoTransactions({ firstName, allCardsHref }: { firstName?: string; allCardsHref?: string }) {
@@ -18,7 +18,7 @@ export default function NoTransactions({ firstName, allCardsHref }: { firstName?
           <Link href="/upload">Upload a statement</Link> to get started
           {allCardsHref && (
             <>
-              , or <CardLink cardId={null} href={allCardsHref}>go back to all cards</CardLink>
+              , or <DashLink href={allCardsHref}>go back to all cards</DashLink>
             </>
           )}
           .

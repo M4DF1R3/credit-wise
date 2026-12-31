@@ -33,21 +33,23 @@ treat privacy and security as first-class requirements, not polish.
   cash back aren't counted as refunds. Deleting a card deletes its transactions.
 - RLS policies must not query their own table (Postgres: "infinite recursion detected in policy");
   count through a `security definer` function instead, as `my_card_count()` and `my_recent_import_count()` do.
-- `/dashboard` (`?month=yyyy-mm&card=<id>`, opens on the latest month with data; month/year dropdowns in `PeriodSelect.tsx` list only periods with transactions on the chosen card, `pickPeriod()` falls back to the nearest earlier one): welcome banner, KPI tiles,
+- `/dashboard` (`?month=yyyy-mm&card=<id>`, opens on the latest month with data; month/year dropdowns in `DashSelect.tsx` list only periods with transactions on the chosen card, `pickPeriod()` falls back to the nearest earlier one): welcome banner, KPI tiles,
   12-month spend line, the user's cards, recent transactions, spending breakdown ring, top merchants, recurring charges and that month's transactions
   (with a Card column in the All cards view). KPI tiles: month spend, daily average, recurring, year to date.
-  Numbers come from `lib/insights/dashboard.ts` (pure, tested); rows are loaded and decrypted in
+  Numbers come from `lib/insights/dashboard.ts` (pure, tested); rows are loaded and decrypted, a calendar year at a time, in
   `lib/transactions/insights.ts`. "Spend" = purchases + fees + interest − refunds; payments and cash
   back are excluded. Recurring charges = merchants in the Subscriptions category charged in the
-  last 45 days (add/remove one by changing a transaction's category). Charts are server-rendered SVG with CSS hover (no chart library, no client JS): `SpendChart.tsx`
+  last 45 days (add/remove one by changing a transaction's category). Charts are plain SVG with CSS hover (no chart library): `SpendChart.tsx`
   (geometry in `lib/insights/curve.ts`, tested) and `SpendingBreakdown.tsx`.
-- Switching cards on the dashboard makes no request (target: under 200 ms). The server loads every card's rows once and renders one view per
-  card plus "all cards"; `CardViews.tsx` shows one of them and changes the address with `history.pushState`. Link between cards with `CardLink`.
-  A new dashboard section must take its data from that one load, or be passed into the views, never query inside a view (it would run once per card).
-  After an edit call `useRefresh()` (`app/components/refresh.ts`), not `router.refresh()`: switching cards would drop that reload.
+- Switching month, year, view or card on the dashboard makes no request (target: under 100 ms). `page.tsx` sends only the calendar
+  years the opened view needs, plus a small list of which months have data; the client component `Dashboard.tsx` holds those rows and works out every view
+  from the address (`lib/insights/view.ts`, pure, tested). `useTransactions.ts` then fetches the neighbouring years in the background from
+  `/dashboard/rows?year=yyyy` (`yearsToPreload`), and any other year only when someone opens it. Decrypted rows stay in memory: never put them in browser storage.
+  Link within the dashboard with `DashLink` or `navigateInPlace()` (`navigate.tsx`), which change the address with `history.pushState`; a plain `Link` goes back to the server.
+  A saved edit is applied to the rows in the browser through `useTransactionEdits()` (`app/components/transactionEdits.ts`), so every view follows.
+  Use the month names in `app/dashboard/format.ts`, not `Intl`: server and browser can spell them differently.
 - Yearly view: `/dashboard?view=year&year=yyyy&card=<id>` (Month | Year switch in `app/dashboard/ViewSwitch.tsx`,
-  URLs in `app/dashboard/links.ts`). `YearView.tsx` loads Jan 1 of the year before through `asOf` and renders
-  `YearReport`: KPI tiles, a 2026-vs-2025 monthly line, category table with change, by card, how the total adds up,
+  URLs in `app/dashboard/links.ts`). `YearView.tsx` uses the year and the one before: KPI tiles, a 2026-vs-2025 monthly line, category table with change, by card, how the total adds up,
   top merchants. Numbers from `lib/insights/year.ts` (pure, tested). A year still in progress is counted to its
   latest transaction and compared with last year over the same dates.
 - Changing a category: the picker in `app/components/TransactionTable.tsx` (dashboard and the upload
