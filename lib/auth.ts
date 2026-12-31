@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { toRole, type Role } from "@/lib/roles";
@@ -10,8 +11,11 @@ export type CurrentUser = {
   role: Role;
 };
 
-/** The signed-in user with their role, or null. Verifies the JWT via getClaims(). */
-export async function getCurrentUser(): Promise<CurrentUser | null> {
+/**
+ * The signed-in user with their role, or null. Verifies the JWT via getClaims().
+ * Looked up once per request, however many layouts and pages ask.
+ */
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
   const claims = data?.claims;
@@ -31,7 +35,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     name: typeof meta.full_name === "string" ? meta.full_name : null,
     role: toRole(roleRow?.role),
   };
-}
+});
 
 export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();

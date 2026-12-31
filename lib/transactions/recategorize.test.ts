@@ -60,8 +60,8 @@ describe("recategorize", () => {
     const { client, calls } = fakeSupabase({
       "transactions:select": { data: { id: txId, kind: "refund", merchant_hash: null } },
     });
-    const res = await recategorize(client, user, txId, "home");
-    expect(res).toEqual({ ok: true, categoryId: "home", updatedIds: [txId], merchantWide: false });
+    const res = await recategorize(client, user, txId, "health");
+    expect(res).toEqual({ ok: true, categoryId: "health", updatedIds: [txId], merchantWide: false });
     expect(calls.flat().some((c) => c.op === "upsert")).toBe(false);
     const update = calls.find((chain) => chain.some((c) => c.op === "update"))!;
     expect(update.find((c) => c.op === "eq")?.args).toEqual(["id", txId]);
